@@ -90,7 +90,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Bóng cha già - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "5 lượt xem",
+    "views": "7 lượt xem",
     "id": "mh-v2"
   },
   {
@@ -105,7 +105,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Mẹ ơi con chưa về - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "8 lượt xem",
+    "views": "9 lượt xem",
     "id": "mh-v3"
   },
   {
@@ -120,7 +120,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Một giấc mơ thôi - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "5 lượt xem",
+    "views": "6 lượt xem",
     "id": "mh-v4"
   },
   {
@@ -135,7 +135,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Mai anh về thăm lại bến xưa - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "5 lượt xem",
+    "views": "7 lượt xem",
     "id": "mh-v5"
   },
   {
@@ -150,7 +150,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Con nước chở tình đi - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "3 lượt xem",
+    "views": "4 lượt xem",
     "id": "mh-v6"
   },
   {
@@ -240,7 +240,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Thư tình gửi người xưa - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "7 lượt xem",
+    "views": "8 lượt xem",
     "id": "mh-v12"
   },
   {
@@ -255,7 +255,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Mùa lúa chín không anh - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "15 lượt xem",
+    "views": "16 lượt xem",
     "id": "mh-v13"
   },
   {
@@ -270,7 +270,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Mùa cưới vắng anh - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "13 lượt xem",
+    "views": "14 lượt xem",
     "id": "mh-v14"
   },
   {
@@ -285,7 +285,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Chuyến đò không đợi - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "13 lượt xem",
+    "views": "14 lượt xem",
     "id": "mh-v15"
   },
   {
@@ -300,7 +300,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Trăng tàn bến cũ - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "24 lượt xem",
+    "views": "25 lượt xem",
     "id": "mh-v16"
   },
   {
@@ -330,22 +330,22 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Thức Tỉnh Hệ Thống Taxi Lịch Sử, Anh Chở Tần Thủy Hoàng Về Hiện Đại Khiến Cả Nước Chấn Động - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "8 lượt xem",
+    "views": "7 lượt xem",
     "id": "mh-v18"
   },
   {
     "youtubeId": "Co2OgH2FGr0",
-    "title": "Xuyên Không Về Đại Đường Kích Hoạt Hệ Thống Chọc Tức Cày Đi��m Ka",
+    "title": "Xuyên Không Về Đại Đường Kích Hoạt Hệ Thống Chọc Tức Cày Điểm Ka",
     "channel": "Minh Hiếu Official VN",
     "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
     "category": "nghe-thuat-sang-tao",
     "duration": "2:18:02",
     "durationSeconds": 8282,
     "thumbnail": "https://i.ytimg.com/vi/Co2OgH2FGr0/hqdefault.jpg",
-    "description": "Xuyên Không Về Đại Đường Kích Hoạt Hệ Thống Chọc Tức Cày Đi��m Ka - Kênh Minh Hiếu Official VN.",
+    "description": "Xuyên Không Về Đại Đường Kích Hoạt Hệ Thống Chọc Tức Cày Điểm Ka - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "73 lượt xem",
+    "views": "74 lượt xem",
     "id": "mh-v19"
   },
   {
@@ -645,14 +645,14 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
   },
   {
     "youtubeId": "lpiKfekPrgc",
-    "title": "Tập 4: căn nhà ở cuối con đường, 21 lư���t xem – phát video ngắn",
+    "title": "Tập 4: căn nhà ở cuối con đường",
     "channel": "Minh Hiếu Official VN",
     "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
     "category": "nghe-thuat-sang-tao",
     "duration": "00:60",
     "durationSeconds": 60,
     "thumbnail": "https://i.ytimg.com/vi/lpiKfekPrgc/hqdefault.jpg",
-    "description": "Shorts: Tập 4: căn nhà ở cuối con đường, 21 lư���t xem – phát video ngắn - Kênh Minh Hiếu Official VN.",
+    "description": "Shorts: Tập 4: căn nhà ở cuối con đường - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
     "id": "mh-v40"
