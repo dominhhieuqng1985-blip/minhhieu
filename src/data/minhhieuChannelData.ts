@@ -140,14 +140,14 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
   },
   {
     "youtubeId": "03FG4Z40Su4",
-    "title": "Con nước chở tình đi",
+    "title": "Con n��ớc chở tình đi",
     "channel": "Minh Hiếu Official VN",
     "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
     "category": "nghe-thuat-sang-tao",
     "duration": "05:03",
     "durationSeconds": 303,
     "thumbnail": "https://i.ytimg.com/vi/03FG4Z40Su4/hqdefault.jpg",
-    "description": "Con nước chở tình đi - Kênh Minh Hiếu Official VN.",
+    "description": "Con n��ớc chở tình đi - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "4 lượt xem",
@@ -345,7 +345,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Xuyên Không Về Đại Đường Kích Hoạt Hệ Thống Chọc Tức Cày Điểm Ka - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "90 lượt xem",
+    "views": "95 lượt xem",
     "id": "mh-v19"
   },
   {
@@ -390,7 +390,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Xuyên Không Hai Thế Giới, Cô Gái Dùng Mì Gói Đổi Ngọc Quý, Được Bộ Tộc Nguyên Thủy Tôn Làm Nữ Thần - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "55 lượt xem",
+    "views": "56 lượt xem",
     "id": "mh-v22"
   },
   {
