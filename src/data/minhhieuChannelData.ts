@@ -140,14 +140,14 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
   },
   {
     "youtubeId": "03FG4Z40Su4",
-    "title": "Con n��ớc chở tình đi",
+    "title": "Con nước chở tình đi",
     "channel": "Minh Hiếu Official VN",
     "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
     "category": "nghe-thuat-sang-tao",
     "duration": "05:03",
     "durationSeconds": 303,
     "thumbnail": "https://i.ytimg.com/vi/03FG4Z40Su4/hqdefault.jpg",
-    "description": "Con n��ớc chở tình đi - Kênh Minh Hiếu Official VN.",
+    "description": "Con nước chở tình đi - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "4 lượt xem",
@@ -345,7 +345,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Xuyên Không Về Đại Đường Kích Hoạt Hệ Thống Chọc Tức Cày Điểm Ka - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "95 lượt xem",
+    "views": "107 lượt xem",
     "id": "mh-v19"
   },
   {
@@ -390,7 +390,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Xuyên Không Hai Thế Giới, Cô Gái Dùng Mì Gói Đổi Ngọc Quý, Được Bộ Tộc Nguyên Thủy Tôn Làm Nữ Thần - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "56 lượt xem",
+    "views": "57 lượt xem",
     "id": "mh-v22"
   },
   {
@@ -826,20 +826,6 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "id": "mh-v52"
   },
   {
-    "youtubeId": "SrFmx2uWgxk",
-    "title": "Xuyên Không Hai Thế Giới Cứu Chồng Thiên Tài Vợ Bao Mỹ Nam 100 Lượng Vàng Khiến Tướng Quân Phát Điên",
-    "channel": "Minh Hiếu Official VN",
-    "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
-    "category": "nghe-thuat-sang-tao",
-    "duration": "00:60",
-    "durationSeconds": 60,
-    "thumbnail": "https://i.ytimg.com/vi/SrFmx2uWgxk/hqdefault.jpg",
-    "description": "Shorts: Xuyên Không Hai Thế Giới Cứu Chồng Thiên Tài Vợ Bao Mỹ Nam 100 Lượng Vàng Khiến Tướng Quân Phát Điên - Kênh Minh Hiếu Official VN.",
-    "publishedDate": "YouTube Shorts",
-    "isShort": true,
-    "id": "mh-v53"
-  },
-  {
     "youtubeId": "oA7SPRdvD60",
     "title": "Xuyên Không Về Thời Nguyên Thủy, Mang Kiến Thức Hiện Đại Tìm Lương Thực Quạng Sắt Thu Phục Bộ Lạc",
     "channel": "Minh Hiếu Official VN",
@@ -851,7 +837,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: Xuyên Không Về Thời Nguyên Thủy, Mang Kiến Thức Hiện Đại Tìm Lương Thực Quạng Sắt Thu Phục Bộ Lạc - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v54"
+    "id": "mh-v53"
   },
   {
     "youtubeId": "LH5M1p33mJE",
@@ -865,7 +851,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: PhimXuyên Không Mang Theo Cả Siêu Thị Hiện Đại Về Cổ Đại, Vừa Mở Cửa Đã Khiến Triều Đình Kinh Ngạc - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v55"
+    "id": "mh-v54"
   },
   {
     "youtubeId": "zHsbwZk4N2Y",
@@ -879,7 +865,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: món ngon mỗi ngày phần 15, 1,6 nghìn lượt xem – phát video ngắn - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v56"
+    "id": "mh-v55"
   },
   {
     "youtubeId": "WpnYVK8qEKo",
@@ -893,7 +879,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: món ngon mỗi ngày phần 10 #amthuc #food #cooking #minhhieuvlog, 2,6 nghìn lượt xem – phát video ngắn - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v57"
+    "id": "mh-v56"
   },
   {
     "youtubeId": "zrqOfv6sPFA",
@@ -905,6 +891,20 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "durationSeconds": 60,
     "thumbnail": "https://i.ytimg.com/vi/zrqOfv6sPFA/hqdefault.jpg",
     "description": "Shorts: Nguồn hình ảnh - Kênh Minh Hiếu Official VN.",
+    "publishedDate": "YouTube Shorts",
+    "isShort": true,
+    "id": "mh-v57"
+  },
+  {
+    "youtubeId": "SrFmx2uWgxk",
+    "title": "Xuyên Không Hai Thế Giới Cứu Chồng Thiên Tài Vợ Bao Mỹ Nam 100 Lượng Vàng Khiến Tướng Quân Phát Điên",
+    "channel": "Minh Hiếu Official VN",
+    "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
+    "category": "nghe-thuat-sang-tao",
+    "duration": "00:60",
+    "durationSeconds": 60,
+    "thumbnail": "https://i.ytimg.com/vi/SrFmx2uWgxk/hqdefault.jpg",
+    "description": "Shorts: Xuyên Không Hai Thế Giới Cứu Chồng Thiên Tài Vợ Bao Mỹ Nam 100 Lượng Vàng Khiến Tướng Quân Phát Điên - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
     "id": "mh-v58"
