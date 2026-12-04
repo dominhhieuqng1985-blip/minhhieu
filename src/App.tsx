@@ -63,6 +63,7 @@ import { TikTokVideoPlayer, PlayerErrorBoundary } from './components/TikTokVideo
 import { MovieCinemaView } from './components/MovieCinemaView';
 import { KidsLearningStudio } from './components/KidsLearningStudio';
 import { VirtualBuddhistTemple } from './components/VirtualBuddhistTemple';
+import { ArticleVideoCreator } from './components/video/ArticleVideoCreator';
 import {
   isTikTokEpisode,
   isTikTokUrl,
@@ -1690,6 +1691,17 @@ function AppContent() {
                 }, 100);
               }}
             />
+          ) : activeNav === 'article-video' ? (
+            <div className="space-y-6">
+              <ArticleVideoCreator
+                onShowToast={showToast}
+                onSendToTTS={(text) => {
+                  setTtsInitialText(text);
+                  setActiveNav('tts');
+                  showToast('Đã chuyển kịch bản video sang Studio Giọng Nói Minh Hiếu!');
+                }}
+              />
+            </div>
           ) : activeNav === 'tts' ? (
             <TextToSpeechStudio initialText={ttsInitialText} onShowToast={showToast} />
           ) : activeNav === 'kids-learning' ? (

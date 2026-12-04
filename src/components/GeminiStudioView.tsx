@@ -140,7 +140,7 @@ export const GeminiStudioView: React.FC<GeminiStudioViewProps> = ({
   const [videoScriptText, setVideoScriptText] = useState(
     "Chào mừng bạn đến với thế giới trí tuệ nhân tạo. Nơi những ý tưởng táo bạo nhất trở thành hiện thực chỉ trong tích tắc với sức mạnh của công nghệ thế hệ mới."
   );
-  const [videoVoiceCode, setVideoVoiceCode] = useState("vi_male_nhanvatnam_default");
+  const [videoVoiceCode, setVideoVoiceCode] = useState("Giảng Đạo");
   const [videoAspectRatio, setVideoAspectRatio] = useState<"16:9" | "9:16">("16:9");
   const [videoImageSource, setVideoImageSource] = useState<string>("");
   const [isGeneratingVideo, setIsGeneratingVideo] = useState(false);

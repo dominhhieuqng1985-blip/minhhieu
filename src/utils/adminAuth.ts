@@ -15,37 +15,20 @@ export interface AdminProfile {
   role: string;
 }
 
-const AUTH_SALT = 'minhhieu_tube_admin_salt_2026_@#!';
-const DEFAULT_USERNAME_HASH = 'c93caf0277d1aa998eae98bfc51834d53ad19c48a320be57b459b03fb2236161';
-const DEFAULT_PASSWORD_HASH = '6d4c7db9ac333e4288c2bf6afa09237cea75f7bb8c6f11ca6253d238dde4f5e4';
-
 const STORAGE_KEY_TOKEN = 'minhhieu_pg_admin_token_v3';
 const STORAGE_KEY_EXPIRY = 'minhhieu_pg_admin_expiry_v3';
 const STORAGE_KEY_PROFILE = 'minhhieu_pg_admin_profile_v3';
-const STORAGE_KEY_CUSTOM_HASH = 'minhhieu_admin_custom_creds_v2';
 const AUTH_CHANGED_EVENT = 'minhhieu_admin_auth_changed';
 
-// Dọn sạch phiên giả lập cũ ở client (nếu có) để buộc xác thực chuẩn qua PostgreSQL
+// Dọn sạch phiên hoặc thông tin cục bộ cũ ở client
 if (typeof window !== 'undefined') {
   try {
     localStorage.removeItem('minhhieu_admin_token_v2');
     localStorage.removeItem('minhhieu_admin_expiry_v2');
+    localStorage.removeItem('minhhieu_admin_custom_creds_v2');
     sessionStorage.removeItem('minhhieu_admin_token_v2');
     sessionStorage.removeItem('minhhieu_admin_expiry_v2');
   } catch {}
-}
-
-export async function computeHash(input: string, salt: string = AUTH_SALT): Promise<string> {
-  const text = `${input}:${salt}`;
-  try {
-    if (typeof window !== 'undefined' && window.crypto?.subtle) {
-      const msgBuffer = new TextEncoder().encode(text);
-      const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgBuffer);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
-    }
-  } catch {}
-  return text;
 }
 
 export function getAdminToken(): string {
@@ -139,7 +122,7 @@ export function getAdminSessionInfo(): {
       const parsed = JSON.parse(raw) as AdminProfile;
       return {
         loggedIn: true,
-        username: parsed.username || 'minhhieuvnbt',
+        username: parsed.username || '',
         displayName: parsed.displayName || parsed.username || 'Quản trị viên',
         role: parsed.role || 'super_admin',
       };
@@ -148,7 +131,7 @@ export function getAdminSessionInfo(): {
 
   return {
     loggedIn: true,
-    username: 'minhhieuvnbt',
+    username: '',
     displayName: 'Quản trị viên',
     role: 'super_admin',
   };
@@ -164,12 +147,9 @@ export async function verifyAdminSessionRemote(): Promise<{
   dbInitialized?: boolean;
 }> {
   if (!hasBackend()) {
-    const info = getAdminSessionInfo();
     return {
-      authenticated: info.loggedIn,
-      admin: info.loggedIn
-        ? { username: info.username, displayName: info.displayName, role: info.role }
-        : null,
+      authenticated: false,
+      admin: null,
     };
   }
 
@@ -223,11 +203,6 @@ export async function verifyAdminSessionRemote(): Promise<{
   };
 }
 
-function isStaticBackendFallbackAllowed(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.location.protocol === 'file:';
-}
-
 /**
  * Xác thực tài khoản & mật khẩu trực tiếp trên Neon PostgreSQL
  */
@@ -243,115 +218,84 @@ export async function authenticateAdmin(
     return { success: false, message: 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu!' };
   }
 
-  if (hasBackend()) {
-    const apiBase = getApiBaseUrl() || '/api/';
-    try {
-      const resp = await fetch(`${apiBase}admin/login`, {
-        method: 'POST',
-        mode: 'cors',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          username: cleanUser,
-          password: cleanPass,
-          rememberMe,
-        }),
-      });
-
-      const rawText = await resp.text();
-      let data: any = null;
-      try {
-        data = JSON.parse(rawText);
-      } catch {
-        data = null;
-      }
-
-      if (data && resp.ok && data.success && data.token) {
-        const expiryMs = data.expiresAt
-          ? new Date(data.expiresAt).getTime()
-          : Date.now() + (rememberMe ? 30 * 24 * 3600 * 1000 : 12 * 3600 * 1000);
-
-        const profile: AdminProfile = data.admin || {
-          username: cleanUser,
-          displayName: cleanUser,
-          role: 'super_admin',
-        };
-
-        saveLocalAdminSession(data.token, expiryMs, profile, rememberMe);
-
-        return {
-          success: true,
-          message: data.message || 'Xác thực Quản trị viên trên PostgreSQL thành công!',
-          admin: profile,
-        };
-      }
-
-      if (data && !data.success) {
-        return {
-          success: false,
-          message:
-            data.message ||
-            data.error ||
-            'Tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại!',
-        };
-      }
-
-      if (resp.status >= 502 && resp.status <= 504) {
-        return {
-          success: false,
-          message:
-            'Máy chủ Render đang khởi động lại (Cold Start ~15–20 giây). Vui lòng thử bấm đăng nhập lại sau vài giây!',
-        };
-      }
-    } catch (err: any) {
-      // Nếu máy chủ Render đang thức dậy (network timeout tạm thời), báo rõ cho Admin
-      if (!isStaticBackendFallbackAllowed()) {
-        return {
-          success: false,
-          message:
-            err?.message ||
-            'Không thể kết nối đến máy chủ xác thực. Vui lòng thử lại sau vài giây!',
-        };
-      }
-    }
-  }
-
-  // Fallback chỉ dùng cho môi trường tĩnh thuần (GitHub Pages không có backend)
-  const userHash = await computeHash(cleanUser);
-  const passHash = await computeHash(cleanPass);
-
-  let validUserHash = DEFAULT_USERNAME_HASH;
-  let validPassHash = DEFAULT_PASSWORD_HASH;
-  try {
-    const customCreds = localStorage.getItem(STORAGE_KEY_CUSTOM_HASH);
-    if (customCreds) {
-      const parsed = JSON.parse(customCreds);
-      if (parsed.userHash) validUserHash = parsed.userHash;
-      if (parsed.passHash) validPassHash = parsed.passHash;
-    }
-  } catch {}
-
-  if (userHash !== validUserHash || passHash !== validPassHash) {
+  if (!hasBackend()) {
     return {
       success: false,
-      message: 'Tên đăng nhập hoặc mật khẩu không chính xác!',
+      message: 'Không tìm thấy máy chủ xác thực backend. Vui lòng khởi động máy chủ ứng dụng!',
     };
   }
 
-  const durationMs = rememberMe ? 30 * 24 * 3600 * 1000 : 12 * 3600 * 1000;
-  const expiry = Date.now() + durationMs;
-  const sessionToken = await computeHash(`static_session_${Date.now()}_${Math.random()}`);
-  const profile: AdminProfile = {
-    username: cleanUser,
-    displayName: 'Quản trị viên',
-    role: 'super_admin',
-  };
-  saveLocalAdminSession(sessionToken, expiry, profile, rememberMe);
+  const apiBase = getApiBaseUrl() || '/api/';
+  try {
+    const resp = await fetch(`${apiBase}admin/login`, {
+      method: 'POST',
+      mode: 'cors',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        username: cleanUser,
+        password: cleanPass,
+        rememberMe,
+      }),
+    });
 
-  return {
-    success: true,
-    message: 'Xác thực Quản trị viên thành công!',
-    admin: profile,
-  };
+    const rawText = await resp.text();
+    let data: any = null;
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      data = null;
+    }
+
+    if (data && resp.ok && data.success && data.token) {
+      const expiryMs = data.expiresAt
+        ? new Date(data.expiresAt).getTime()
+        : Date.now() + (rememberMe ? 30 * 24 * 3600 * 1000 : 12 * 3600 * 1000);
+
+      const profile: AdminProfile = data.admin || {
+        username: cleanUser,
+        displayName: cleanUser,
+        role: 'super_admin',
+      };
+
+      saveLocalAdminSession(data.token, expiryMs, profile, rememberMe);
+
+      return {
+        success: true,
+        message: data.message || 'Xác thực Quản trị viên trên PostgreSQL thành công!',
+        admin: profile,
+      };
+    }
+
+    if (data && !data.success) {
+      return {
+        success: false,
+        message:
+          data.message ||
+          data.error ||
+          'Tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại!',
+      };
+    }
+
+    if (resp.status >= 502 && resp.status <= 504) {
+      return {
+        success: false,
+        message:
+          'Máy chủ đang khởi động lại (Cold Start ~15–20 giây). Vui lòng thử bấm đăng nhập lại sau vài giây!',
+      };
+    }
+
+    return {
+      success: false,
+      message: `Lỗi xác thực máy chủ (HTTP ${resp.status}). Vui lòng thử lại!`,
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      message:
+        err?.message ||
+        'Không thể kết nối đến máy chủ xác thực. Vui lòng thử lại sau vài giây!',
+    };
+  }
 }
 
 /**
@@ -393,89 +337,59 @@ export async function changeAdminPassword(
     return { success: false, message: 'Mật khẩu mới phải có tối thiểu 6 ký tự!' };
   }
 
-  if (hasBackend()) {
-    const apiBase = getApiBaseUrl() || '/api/';
-    try {
-      const resp = await fetch(`${apiBase}admin/change-password`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          ...getAdminAuthHeaders(),
-        },
-        body: JSON.stringify({
-          currentPassword: currentPassInput,
-          newPassword: cleanPass,
-          newUsername: newUserOptional?.trim() || undefined,
-          newDisplayName: newDisplayNameOptional?.trim() || undefined,
-        }),
-      });
+  if (!hasBackend()) {
+    return {
+      success: false,
+      message: 'Cần kết nối máy chủ backend để đổi mật khẩu Quản trị viên!',
+    };
+  }
 
-      const data = await resp.json();
-      if (!resp.ok || !data.success) {
-        return {
-          success: false,
-          message: data.message || data.error || 'Không thể cập nhật mật khẩu Admin!',
-        };
-      }
+  const apiBase = getApiBaseUrl() || '/api/';
+  try {
+    const resp = await fetch(`${apiBase}admin/change-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...getAdminAuthHeaders(),
+      },
+      body: JSON.stringify({
+        currentPassword: currentPassInput,
+        newPassword: cleanPass,
+        newUsername: newUserOptional?.trim() || undefined,
+        newDisplayName: newDisplayNameOptional?.trim() || undefined,
+      }),
+    });
 
-      if (data.admin) {
-        const profileStr = JSON.stringify(data.admin);
-        sessionStorage.setItem(STORAGE_KEY_PROFILE, profileStr);
-        if (localStorage.getItem(STORAGE_KEY_TOKEN)) {
-          localStorage.setItem(STORAGE_KEY_PROFILE, profileStr);
-        }
-        window.dispatchEvent(
-          new CustomEvent(AUTH_CHANGED_EVENT, { detail: { loggedIn: true, profile: data.admin } })
-        );
-      }
-
-      return {
-        success: true,
-        message: data.message || 'Đã cập nhật mật khẩu trực tiếp trên Neon PostgreSQL!',
-      };
-    } catch (err: any) {
+    const data = await resp.json();
+    if (!resp.ok || !data.success) {
       return {
         success: false,
-        message: err?.message || 'Lỗi kết nối máy chủ khi đổi mật khẩu Admin!',
+        message: data.message || data.error || 'Không thể cập nhật mật khẩu Admin!',
       };
     }
-  }
 
-  // Fallback môi trường tĩnh
-  const currentPassHash = await computeHash(currentPassInput);
-  let validPassHash = DEFAULT_PASSWORD_HASH;
-  let currentUserHash = DEFAULT_USERNAME_HASH;
-
-  try {
-    const customCreds = localStorage.getItem(STORAGE_KEY_CUSTOM_HASH);
-    if (customCreds) {
-      const parsed = JSON.parse(customCreds);
-      if (parsed.passHash) validPassHash = parsed.passHash;
-      if (parsed.userHash) currentUserHash = parsed.userHash;
+    if (data.admin) {
+      const profileStr = JSON.stringify(data.admin);
+      sessionStorage.setItem(STORAGE_KEY_PROFILE, profileStr);
+      if (localStorage.getItem(STORAGE_KEY_TOKEN)) {
+        localStorage.setItem(STORAGE_KEY_PROFILE, profileStr);
+      }
+      window.dispatchEvent(
+        new CustomEvent(AUTH_CHANGED_EVENT, { detail: { loggedIn: true, profile: data.admin } })
+      );
     }
-  } catch {}
 
-  if (currentPassHash !== validPassHash) {
-    return { success: false, message: 'Mật khẩu hiện tại không đúng!' };
+    return {
+      success: true,
+      message: data.message || 'Đã cập nhật mật khẩu trực tiếp trên Neon PostgreSQL!',
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      message: err?.message || 'Lỗi kết nối máy chủ khi đổi mật khẩu Admin!',
+    };
   }
-
-  const newPassHash = await computeHash(cleanPass);
-  let newUserHash = currentUserHash;
-  if (newUserOptional && newUserOptional.trim()) {
-    newUserHash = await computeHash(newUserOptional.trim().toLowerCase());
-  }
-
-  localStorage.setItem(
-    STORAGE_KEY_CUSTOM_HASH,
-    JSON.stringify({
-      userHash: newUserHash,
-      passHash: newPassHash,
-      updatedAt: new Date().toISOString(),
-    })
-  );
-
-  return { success: true, message: 'Đã đổi thông tin Quản trị viên thành công!' };
 }
 
 export function subscribeAdminAuth(callback: (isLoggedIn: boolean) => void): () => void {

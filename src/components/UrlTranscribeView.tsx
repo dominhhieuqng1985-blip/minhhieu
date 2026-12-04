@@ -71,7 +71,7 @@ export const UrlTranscribeView: React.FC<UrlTranscribeViewProps> = ({
   const [currentResult, setCurrentResult] = useState<TranscribeResult | null>(null);
   const [activeResultTab, setActiveResultTab] = useState<TranscribeTab>("vietnamese");
   const [copied, setCopied] = useState(false);
-  const [selectedVoiceForSend, setSelectedVoiceForSend] = useState("vi_male_nhanvatnam_default");
+  const [selectedVoiceForSend, setSelectedVoiceForSend] = useState("Giảng Đạo");
   const [isGeneratingVoice, setIsGeneratingVoice] = useState(false);
   const [generatedAudioUrl, setGeneratedAudioUrl] = useState<string | null>(null);
   const [voiceGenError, setVoiceGenError] = useState<string | null>(null);
@@ -422,7 +422,7 @@ export const UrlTranscribeView: React.FC<UrlTranscribeViewProps> = ({
         body: JSON.stringify({
           input_text: textToSpeak,
           voice_code: selectedVoiceForSend,
-          model_id: "everai-v1.6",
+          model_id: "voice-v2-hd",
           audio_type: "mp3",
           speed_rate: 1.0,
           pitch_rate: 1.0,
@@ -1009,9 +1009,9 @@ export const UrlTranscribeView: React.FC<UrlTranscribeViewProps> = ({
                 onChange={(e) => setSelectedVoiceForSend(e.target.value)}
                 className="bg-neutral-950 border border-amber-500/40 text-amber-200 rounded-lg px-2.5 py-1 text-xs focus:outline-none font-medium"
               >
-                <option value="vi_male_dominhhieu_mn">Đỗ Minh Hiếu (Miền Nam)</option>
-                <option value="vi_male_dominhhieu_mb">Đỗ Minh Hiếu (Miền Bắc)</option>
-                <option value="vi_male_namhongkong_mn">Đỗ Minh Hiếu HK (Hong Kong)</option>
+                <option value="Giảng Đạo">Giảng Đạo (Mặc định)</option>
+                <option value="Minh Hiếu">Minh Hiếu (Truyền cảm)</option>
+                <option value="Minh Đức">Minh Đức (Phát thanh)</option>
               </select>
             </div>
 

@@ -236,6 +236,30 @@ export const SidebarLeft: React.FC<SidebarLeftProps> = ({
               )}
             </button>
 
+            {/* DỰNG VIDEO 9:16 TỪ BÀI BÁO (SHORTS / TIKTOK / REELS) */}
+            <button
+              onClick={() => {
+                onNavigate('article-video');
+                onClose();
+              }}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                activeSection === 'article-video'
+                  ? 'bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 text-white shadow-md shadow-red-600/30'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-900'
+              }`}
+              title="Chương trình dựng video ngắn 9:16 từ link bài báo (Shorts / TikTok / Reels)"
+            >
+              <Video className={`w-4 h-4 shrink-0 ${activeSection === 'article-video' ? 'text-white' : 'text-red-400'}`} />
+              {!isCollapsed && (
+                <div className="flex-1 text-left flex items-center justify-between">
+                  <span>Dựng Video 9:16</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-red-500/20 text-red-300 font-bold border border-red-500/30">
+                    Báo &amp; AI
+                  </span>
+                </div>
+              )}
+            </button>
+
             <button
               onClick={() => {
                 onNavigate('kids-learning');
@@ -466,6 +490,26 @@ export const SidebarLeft: React.FC<SidebarLeftProps> = ({
                       <span>Tìm Kiếm Toàn YouTube</span>
                     </button>
                   )}
+
+                  <button
+                    onClick={() => {
+                      onNavigate('article-video');
+                      onClose();
+                    }}
+                    className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                      activeSection === 'article-video'
+                        ? 'bg-red-600/20 text-red-300 border border-red-500/40'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-900'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 truncate">
+                      <Video className="w-3.5 h-3.5 text-red-400 shrink-0" />
+                      <span className="truncate">Dựng Video 9:16 (Báo &amp; AI)</span>
+                    </div>
+                    <span className="text-[9px] font-black px-1.5 py-0.2 rounded bg-red-500/30 text-red-200 shrink-0">
+                      MỚI
+                    </span>
+                  </button>
 
                   <button
                     onClick={() => {

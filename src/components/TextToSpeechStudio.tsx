@@ -55,6 +55,9 @@ import {
   STORAGE_KEY_EVERAI_HISTORY,
   getSelectedStudioVoiceId,
   setSelectedStudioVoiceId,
+  fetchStudioVoices,
+  fetchGiongNoiAiAccount,
+  STUDIO_VOICES_UPDATED_EVENT,
 } from '../utils/everai';
 import { hasBackend, isStaticHost, getCustomBackendUrl } from '../utils/api';
 import { VoiceManagerModal } from './VoiceManagerModal';
@@ -95,7 +98,8 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
     setSelectedEverAiVoiceState(voiceId);
     setSelectedStudioVoiceId(voiceId);
   };
-  const [selectedModel, setSelectedModel] = useState<string>('everai-v1.6');
+  const [systemVoices, setSystemVoices] = useState<EverAiVoice[]>(EVERAI_VOICES);
+  const [selectedModel, setSelectedModel] = useState<string>('voice-v2-hd');
   const [audioType, setAudioType] = useState<'mp3' | 'wav'>('mp3');
   const [bitrate, setBitrate] = useState<number>(128);
   const [speedRate, setSpeedRate] = useState<number>(1.0);
@@ -125,12 +129,13 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
   // Backend Proxy Modal for GitHub Pages & 405 CORS Resolution
   const [isProxyModalOpen, setIsProxyModalOpen] = useState<boolean>(false);
   const [lastCorsError, setLastCorsError] = useState<boolean>(false);
+  const [accountInfo, setAccountInfo] = useState<Awaited<ReturnType<typeof fetchGiongNoiAiAccount>> | null>(null);
   const { requireAdmin } = useAdminAuth();
 
   const handleOpenProxySettings = () => {
     requireAdmin(
       () => setIsProxyModalOpen(true),
-      'Cấu Hình Máy Chủ Proxy & API EverAI',
+      'Cấu Hình Máy Chủ Proxy & API Giọng Nói AI',
       'Thiết lập máy chủ backend trung gian và API key giọng đọc yêu cầu quyền Quản trị viên.'
     );
   };
@@ -138,10 +143,27 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Load history, custom voices & browser voices
+  // Load history, custom voices, live studio voices & browser voices
   useEffect(() => {
     setAudioHistory(getSavedEverAiHistory());
     setCustomVoices(getCustomVoices());
+
+    fetchStudioVoices()
+      .then((voices) => {
+        if (voices.length > 0) setSystemVoices(voices);
+      })
+      .catch(() => {});
+
+    fetchGiongNoiAiAccount(getStoredEverAiKey())
+      .then((acc) => setAccountInfo(acc))
+      .catch(() => {});
+
+    const handleVoicesUpdated = (ev: any) => {
+      if (Array.isArray(ev?.detail?.voices) && ev.detail.voices.length > 0) {
+        setSystemVoices(ev.detail.voices);
+      }
+    };
+    window.addEventListener(STUDIO_VOICES_UPDATED_EVENT, handleVoicesUpdated);
 
     const updateBrowserVoices = () => {
       if (typeof window === 'undefined' || !window.speechSynthesis) return;
@@ -170,6 +192,7 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
     window.addEventListener(ADMIN_SETTINGS_SYNCED_EVENT, handleAdminSettingsHydrated);
 
     return () => {
+      window.removeEventListener(STUDIO_VOICES_UPDATED_EVENT, handleVoicesUpdated);
       window.removeEventListener(ADMIN_SETTINGS_SYNCED_EVENT, handleAdminSettingsHydrated);
       if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
       if (typeof window !== 'undefined' && window.speechSynthesis) {
@@ -183,48 +206,57 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
     const trimmed = apiKey.trim();
     setStoredEverAiKey(trimmed);
     setShowApiKeyInput(false);
-    saveAdminSettingsToNeon({ apiKeys: { everaiApiKey: trimmed || DEFAULT_EVERAI_API_KEY } })
+    fetchGiongNoiAiAccount(trimmed)
+      .then((acc) => setAccountInfo(acc))
+      .catch(() => {});
+    saveAdminSettingsToNeon({
+      apiKeys: {
+        gnaiApiKey: trimmed || DEFAULT_EVERAI_API_KEY,
+        everaiApiKey: trimmed || DEFAULT_EVERAI_API_KEY,
+      },
+    })
       .then((res) => {
         if (res.success) {
-          onShowToast('🔑 Đã lưu & đồng bộ API Key EverAI vào Admin Data (Neon PostgreSQL)!');
+          onShowToast('🔑 Đã lưu & đồng bộ API Key Giọng Nói AI vào Admin Data (Neon PostgreSQL)!');
         } else {
-          onShowToast('🔑 Đã lưu cấu hình API Key EverAI!');
+          onShowToast('🔑 Đã lưu cấu hình API Key Giọng Nói AI!');
         }
       })
       .catch(() => {
-        onShowToast('🔑 Đã lưu cấu hình API Key EverAI!');
+        onShowToast('🔑 Đã lưu cấu hình API Key Giọng Nói AI!');
       });
   };
 
   // Sample texts (100% API Voices)
   const sampleTexts = [
     {
-      title: 'Minh Hiếu Lễ Chùa & Giảng Đạo',
+      title: 'Giảng Đạo & Chữ Hiếu Lễ Chùa',
       text: `Đức Phật đã từng dạy rằng, trong muôn vàn hạnh lành trên thế gian, chữ Hiếu là đứng đầu. Cha mẹ như hai vị Phật sống trong gia đình, một đời bươn chải sớm hôm vì đàn con thơ. Khi tóc mẹ ngả màu sương, lưng cha thêm còng theo năm tháng, phận làm con xin hãy khắc ghi ơn nghĩa sinh thành.`,
-      recommendedVoice: 'voice-ab888766-b59f-402b',
+      recommendedVoice: 'Giảng Đạo',
     },
     {
       title: 'Review Phim Kịch Tính',
       text: `Chào mừng các bạn đã quay trở lại với Minh Hiếu Official VN! Ngay trong tập phim ngày hôm nay, chúng ta sẽ bước chân vào một hành trình nghẹt thở nơi ranh giới giữa chính nghĩa và tội ác bị xóa nhòa. Liệu cái thiện có chiến thắng được bóng tối? Đừng rời mắt khỏi màn hình!`,
-      recommendedVoice: 'voice-f9ae90f1-12e4-470d',
+      recommendedVoice: 'Thiện Minh',
     },
     {
-      title: 'Đạo Lý Sống An Nhiên',
+      title: 'Đạo Lý Sống An Nhiên (Minh Hiếu)',
       text: `Giữa dòng đời vạn biến, giữ được tâm bình an chính là phước báu lớn nhất của đời người. Một lời nói hòa ái, một ánh nhìn bao dung cũng đủ gieo mầm thiện lành khắp nhân gian.`,
-      recommendedVoice: 'voice-74bb4b22-98a7-41a4',
+      recommendedVoice: 'Minh Hiếu',
     },
     {
-      title: 'Kinh Kệ & Triết Lý Uy Nghiêm',
+      title: 'Kinh Kệ & Triết Lý Thiền Tĩnh',
       text: `Nguyện đem công đức này hướng về khắp tất cả, đệ tử và chúng sanh đều trọn thành Phật đạo. Tâm tịnh tức cõi Phật tịnh, vạn sự cát tường như ý.`,
-      recommendedVoice: 'voice-0e62b161-5866-4e85',
+      recommendedVoice: 'Thiền Tâm Đức',
     },
   ];
 
-  // Combined voice list (custom voices first, then system voices)
-  const allEverAiVoices = [...customVoices, ...EVERAI_VOICES];
+  // Combined voice list (custom voices first, then live system voices)
+  const allEverAiVoices = [...customVoices, ...systemVoices];
   const currentVoiceObj =
     allEverAiVoices.find((v) => v.id.toLowerCase() === selectedEverAiVoice.toLowerCase()) ||
-    allEverAiVoices.find((v) => v.id === selectedEverAiVoice);
+    allEverAiVoices.find((v) => v.id === selectedEverAiVoice) ||
+    systemVoices[0];
 
   // Custom Voice Management Handlers (synced with Neon Admin Data)
   const handleSaveCustomVoice = (voiceData: Partial<EverAiVoice> & { id: string; name: string }) => {
@@ -238,7 +270,7 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
     const updated = deleteCustomVoice(id);
     setCustomVoices(updated);
     if (selectedEverAiVoice.toLowerCase() === id.trim().toLowerCase()) {
-      setSelectedEverAiVoice(updated[0]?.id || EVERAI_VOICES[0].id);
+      setSelectedEverAiVoice(updated[0]?.id || systemVoices[0]?.id || 'Giảng Đạo');
     }
     syncCustomVoicesToNeonIfAdmin(updated);
   };
@@ -251,7 +283,7 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
     syncCustomVoicesToNeonIfAdmin(imported);
   };
 
-  // 1. Generate Voice via EverAI API
+  // 1. Generate Voice via Giọng Nói AI API
   const handleGenerateEverAiSpeech = async () => {
     if (!text.trim()) {
       onShowToast('⚠️ Vui lòng nhập nội dung văn bản');
@@ -263,7 +295,7 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
     setIsGenerating(true);
     setLastCorsError(false);
     setGenerationProgress(5);
-    setGenerationStatusText('Đang gửi yêu cầu tạo audio đến máy chủ EverAI...');
+    setGenerationStatusText('Đang gửi yêu cầu tạo audio đến máy chủ Giọng Nói AI...');
     setGeneratedAudioUrl('');
     setGeneratedSrtUrl('');
 
@@ -282,7 +314,7 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
       });
 
       setCurrentRequestId(job.requestId);
-      setGenerationStatusText(`Đã nhận Request ID: ${job.requestId.slice(0, 8)}... Đang tổng hợp audio AI...`);
+      setGenerationStatusText(`Đã nhận Job ID: ${job.requestId.slice(0, 10)}... Đang tổng hợp audio AI...`);
       setGenerationProgress(20);
       onShowToast(`🚀 Đã gửi yêu cầu (${job.characters} ký tự). Đang xử lý giọng đọc AI...`);
 
@@ -292,7 +324,7 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
         attempts++;
         try {
           const statusResult = await pollEverAiTtsJob(job.requestId, apiKey.trim());
-          setGenerationProgress(Math.max(20, Math.min(98, statusResult.progress || attempts * 10)));
+          setGenerationProgress(Math.max(20, Math.min(98, statusResult.progress || attempts * 4)));
           setGenerationStatusText(
             `Trạng thái: ${statusResult.status.toUpperCase()} (${statusResult.progress || 0}%)`
           );
@@ -321,26 +353,44 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
 
             saveEverAiHistoryItem(historyItem);
             setAudioHistory(getSavedEverAiHistory());
+            fetchGiongNoiAiAccount(apiKey.trim())
+              .then((acc) => setAccountInfo(acc))
+              .catch(() => {});
             onShowToast('🎉 Tạo audio thành công! Bạn có thể nghe thử hoặc tải về.');
-          } else if (statusResult.status === 'FAILURE' || attempts > 60) {
+          } else if (
+            statusResult.status === 'FAILURE' ||
+            statusResult.status === 'failed' ||
+            attempts > 150
+          ) {
             if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
             setIsGenerating(false);
-            onShowToast('❌ Không thể hoàn thành xử lý audio. Vui lòng thử lại!');
+            onShowToast(
+              statusResult.errorMessage
+                ? `❌ ${statusResult.errorMessage}`
+                : '❌ Không thể hoàn thành xử lý audio. Vui lòng thử lại!'
+            );
           }
         } catch (pollErr: any) {
           console.warn('Poll error:', pollErr);
           if (pollErr instanceof EverAiCorsError || pollErr.isCorsBlocked) {
             setLastCorsError(true);
           }
-          if (attempts > 40) {
+          const msg = String(pollErr?.message || '');
+          const isTerminalJobError =
+            msg &&
+            !msg.includes('Failed to fetch') &&
+            !msg.includes('CORS') &&
+            !msg.includes('409') &&
+            (msg.toLowerCase().includes('fail') || msg.toLowerCase().includes('lỗi') || attempts > 60);
+          if (isTerminalJobError || attempts > 150) {
             if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
             setIsGenerating(false);
-            onShowToast('⚠️ Mất kết nối kiểm tra tiến trình. Vui lòng tải lại.');
+            onShowToast(`⚠️ ${msg || 'Mất kết nối kiểm tra tiến trình. Vui lòng tải lại.'}`);
           }
         }
-      }, 1800);
+      }, 2500);
     } catch (err: any) {
-      console.error('EverAI create error:', err);
+      console.error('Giọng Nói AI create error:', err);
       setIsGenerating(false);
       const isCors =
         err instanceof EverAiCorsError ||
@@ -352,9 +402,9 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
 
       if (isCors) {
         setLastCorsError(true);
-        onShowToast('⚠️ Lỗi 405 Method Not Allowed (OPTIONS CORS): Cần kết nối Backend Proxy hoặc chuyển sang Web Speech.');
+        onShowToast('⚠️ Lỗi CORS: Cần kết nối Backend Proxy hoặc chuyển sang Web Speech.');
       } else {
-        onShowToast(`❌ Lỗi EverAI: ${err.message || 'Không thể tạo audio'}`);
+        onShowToast(`❌ Lỗi Giọng Nói AI: ${err.message || 'Không thể tạo audio'}`);
       }
     }
   };
@@ -442,20 +492,39 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
               <span>Chuyển Đổi Text-to-Speech Chuyên Nghiệp</span>
             </h1>
             <p className="text-sm text-slate-300 max-w-2xl leading-relaxed">
-              Kết nối trực tiếp API EverAI v1.6 với giọng đọc <strong>Minh Hiếu Lễ Chùa</strong> (<code>voice-ab888766-b59f-402b</code>) cùng hệ thống giọng đọc API chất lượng cao.
+              Kết nối trực tiếp API Giọng Đọc (<code>voice.vemaybaynhauyen.com</code>) với giọng chuẩn <strong>Giảng Đạo</strong> cùng {systemVoices.length} giọng đọc Việt Nam chất lượng cao.
             </p>
           </div>
 
-          {/* Direct API Status Badge */}
-          <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-slate-950/80 border border-slate-800 shrink-0">
-            <div className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-lg shadow-indigo-600/30">
-              <Zap className="w-3.5 h-3.5 text-amber-400" />
-              <span>Kết Nối Trực Tiếp API Giọng Nói</span>
+          {/* Direct API Status & Account Info Badge */}
+          <div className="flex flex-col items-end gap-1.5 shrink-0">
+            <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-slate-950/80 border border-slate-800">
+              <div className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-lg shadow-indigo-600/30">
+                <Zap className="w-3.5 h-3.5 text-amber-400" />
+                <span>
+                  {accountInfo?.loggedIn
+                    ? `Giọng Nói AI · ${accountInfo.member?.username || 'Đã kết nối'}`
+                    : 'Giọng Nói AI API'}
+                </span>
+              </div>
             </div>
+            {accountInfo?.loggedIn ? (
+              <div className="text-[11px] text-emerald-300 font-medium px-2">
+                {accountInfo.member?.plan_label ? `${accountInfo.member.plan_label} • ` : ''}
+                {accountInfo.member?.credits !== null && accountInfo.member?.credits !== undefined
+                  ? `Số dư: ${Number(accountInfo.member.credits).toLocaleString()} credits • `
+                  : ''}
+                Giới hạn: {Number(accountInfo.member?.limit_chars || 10000).toLocaleString()} ký tự/lượt
+              </div>
+            ) : accountInfo && !accountInfo.loggedIn ? (
+              <div className="text-[11px] text-amber-300 font-medium px-2">
+                {accountInfo.error_message || 'Chưa kích hoạt khóa API — bấm "Tùy chỉnh Key" để nhập'}
+              </div>
+            ) : null}
           </div>
         </div>
 
-        {/* API Key & Custom Voice Bar for EverAI */}
+        {/* API Key & Custom Voice Bar */}
         {engineMode === 'everai' && (
           <div className="mt-6 pt-5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-4 text-xs">
             <div className="flex flex-wrap items-center gap-2.5 text-slate-300">
@@ -463,7 +532,7 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
               <span>
                 Backend:{' '}
                 <code className="text-indigo-300 bg-slate-950/60 px-2 py-0.5 rounded border border-slate-800 font-mono text-[11px]">
-                  {getCustomBackendUrl() ? `${getCustomBackendUrl()}/api/everai/tts` : hasBackend() ? '/api/everai/tts (Node.js)' : 'https://www.everai.vn/api/v1/tts'}
+                  {getCustomBackendUrl() ? `${getCustomBackendUrl()}/api/tts/jobs` : '/api/tts/jobs (Server Key Bảo Mật)'}
                 </code>
               </span>
               <span className="text-slate-500">•</span>
@@ -482,13 +551,13 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
                   type="button"
                   onClick={handleOpenProxySettings}
                   className="px-2.5 py-0.5 rounded-lg bg-amber-950/70 border border-amber-600/80 text-amber-300 hover:bg-amber-900/70 text-[11px] font-bold flex items-center gap-1 transition-all shadow-sm shadow-amber-500/20 animate-pulse"
-                  title="Trình duyệt trên GitHub Pages bị lỗi 405 OPTIONS khi gọi trực tiếp EverAI. Nhấn để kết nối proxy."
+                  title="Trình duyệt trên GitHub Pages cần Backend Proxy để gọi Giọng Nói AI an toàn. Nhấn để kết nối proxy."
                 >
                   <AlertTriangle className="w-3 h-3 text-amber-400" />
-                  <span>Cần Proxy GitHub Pages (Sửa 405)</span>
+                  <span>Cần Proxy GitHub Pages</span>
                 </button>
               ) : (
-                <span className="text-emerald-400 font-medium">Đã kết nối Token</span>
+                <span className="text-emerald-400 font-medium">Đã kết nối Giọng Nói AI</span>
               )}
             </div>
 
@@ -530,13 +599,17 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-slate-200 flex items-center gap-2">
                 <Key className="w-4 h-4 text-amber-400" />
-                <span>EverAI Bearer Token (Tạo tại everai.vn/api)</span>
+                <span>X-API-Key Tùy Chỉnh (Để trống để dùng Key mặc định an toàn trên máy chủ)</span>
               </label>
               <button
-                onClick={() => setApiKey(DEFAULT_EVERAI_API_KEY)}
+                onClick={() => {
+                  setApiKey('');
+                  setStoredEverAiKey('');
+                  onShowToast('Đã chuyển về sử dụng X-API-Key mặc định trên máy chủ!');
+                }}
                 className="text-[11px] text-slate-400 hover:text-amber-400 transition-colors"
               >
-                Đặt lại Key mặc định
+                Dùng Key mặc định máy chủ
               </button>
             </div>
             <div className="flex gap-2">
@@ -544,14 +617,14 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
                 type="password"
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder="Nhập Bearer Token EverAI của bạn..."
+                placeholder="gnai_... (Tùy chọn, không bắt buộc)"
                 className="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 font-mono"
               />
               <button
                 onClick={handleSaveApiKey}
                 className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors"
               >
-                Lưu Token
+                Lưu Key
               </button>
             </div>
           </div>
@@ -655,7 +728,7 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-300 leading-relaxed">
-                          Do máy chủ EverAI không hỗ trợ phương thức <strong>OPTIONS</strong> từ trình duyệt trên GitHub Pages. Hãy kết nối máy chủ <strong>Backend Proxy</strong> hoặc chuyển sang <strong>Giọng Đọc Trình Duyệt Web Speech</strong> để sử dụng ngay.
+                          Trình duyệt trên GitHub Pages cần đi qua <strong>Backend Proxy</strong> để chuyển tiếp yêu cầu tới <code>voice.vemaybaynhauyen.com</code> an toàn. Hãy kết nối máy chủ Proxy hoặc chuyển sang <strong>Giọng Đọc Trình Duyệt Web Speech</strong>.
                         </p>
                       </div>
                     </div>
@@ -680,12 +753,12 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
                   {isGenerating ? (
                     <>
                       <Loader2 className="w-5 h-5 animate-spin text-white" />
-                      <span>Đang tổng hợp giọng đọc EverAI... ({generationProgress}%)</span>
+                      <span>Đang tổng hợp giọng đọc AI... ({generationProgress}%)</span>
                     </>
                   ) : (
                     <>
                       <Volume2 className="w-5 h-5 text-amber-300 group-hover:scale-110 transition-transform" />
-                      <span>Tổng Hợp Audio Studio (EverAI API POST)</span>
+                      <span>Tổng Hợp Audio Studio (Giọng Nói AI)</span>
                     </>
                   )}
                 </button>
@@ -705,7 +778,7 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
                     </div>
                     <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
                       <Clock className="w-3 h-3 text-indigo-400" />
-                      <span>Hệ thống đang tự động thăm dò GET /api/v1/tts/{currentRequestId ? currentRequestId.slice(0, 8) : '...'}</span>
+                      <span>Hệ thống đang tự động kiểm tra GET /member-api/tts/{currentRequestId ? currentRequestId.slice(0, 10) : '...'}</span>
                     </div>
                   </div>
                 )}
@@ -765,7 +838,7 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
                 <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <a
                     href={generatedAudioUrl}
-                    download={`everai_tts_${selectedEverAiVoice}_${Date.now()}.${audioType}`}
+                    download={`giong_noi_ai_${selectedEverAiVoice}_${Date.now()}.${audioType}`}
                     target="_blank"
                     rel="noreferrer"
                     className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20"
@@ -835,10 +908,10 @@ export const TextToSpeechStudio: React.FC<TextToSpeechStudioProps> = ({
                       </optgroup>
                     )}
 
-                    <optgroup label="Giọng API Kết Nối Trực Tiếp (Minh Hiếu Lễ Chùa & Đạo Lý)">
-                      {EVERAI_VOICES.map((v) => (
+                    <optgroup label={`🎙️ Giọng Đọc Chính Thức API (${systemVoices.length} giọng)`}>
+                      {systemVoices.map((v) => (
                         <option key={v.id} value={v.id}>
-                          {v.name} ({v.region}) — {v.id}
+                          {v.name === 'Giảng Đạo' ? '🙏 ' : ''}{v.name} ({v.gender} · {v.region})
                         </option>
                       ))}
                     </optgroup>

@@ -185,7 +185,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
 
                         <a
                           href={item.audioUrl}
-                          download={`everai_${item.id}.${item.audioType}`}
+                          download={`giong_noi_ai_${item.id}.${item.audioType}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="p-1.5 rounded-lg border border-neutral-700 hover:border-neutral-600 text-neutral-300 hover:text-white transition-colors"

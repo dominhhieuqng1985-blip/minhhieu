@@ -200,7 +200,7 @@ export const VoicePickerModal: React.FC<VoicePickerModalProps> = ({
                           <span className="font-semibold text-neutral-100 text-sm">
                             {voice.name}
                           </span>
-                          {voice.code === "vi_male_nhanvatnam_default" && (
+                          {voice.code === "Giảng Đạo" && (
                             <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500 text-neutral-950 shadow-sm shadow-amber-500/30">
                               MẶC ĐỊNH
                             </span>

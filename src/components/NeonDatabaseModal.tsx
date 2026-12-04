@@ -22,6 +22,7 @@ import {
   Server,
   CloudUpload,
   Lock,
+  Unlock,
   KeyRound,
   UserPlus,
   Shield,
@@ -94,6 +95,9 @@ export const NeonDatabaseModal: React.FC<NeonDatabaseModalProps> = ({
   const [newAdminRole, setNewAdminRole] = useState<'admin' | 'super_admin'>('admin');
   const [isCreatingAdmin, setIsCreatingAdmin] = useState<boolean>(false);
   const [confirmDeleteAdminId, setConfirmDeleteAdminId] = useState<number | null>(null);
+  const [resetTargetAdminId, setResetTargetAdminId] = useState<number | null>(null);
+  const [resetAdminPasswordValue, setResetAdminPasswordValue] = useState<string>('');
+  const [isResettingAdmin, setIsResettingAdmin] = useState<boolean>(false);
 
   // SQL Console State
   const [customSql, setCustomSql] = useState<string>(
@@ -497,6 +501,37 @@ export const NeonDatabaseModal: React.FC<NeonDatabaseModalProps> = ({
     } catch {
       onShowToast('⚠️ Lỗi kết nối máy chủ.');
       setConfirmDeleteAdminId(null);
+    }
+  };
+
+  const handleUnlockOrResetAdmin = async (targetId: number, newPassword?: string) => {
+    setIsResettingAdmin(true);
+    try {
+      const resp = await fetch(`${apiRoot()}admin/accounts/${targetId}/reset-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          ...getAdminAuthHeaders(),
+        },
+        body: JSON.stringify({
+          newPassword: newPassword && newPassword.trim() ? newPassword.trim() : undefined,
+        }),
+      });
+      const data = await resp.json();
+      if (resp.ok && data.success) {
+        onShowToast('✅ ' + (data.message || 'Đã cập nhật tài khoản Admin thành công!'));
+        setResetTargetAdminId(null);
+        setResetAdminPasswordValue('');
+        fetchAdminAccounts();
+        fetchStatus();
+      } else {
+        onShowToast('⚠️ ' + (data.message || data.error || 'Không thể mở khóa / đặt lại mật khẩu'));
+      }
+    } catch {
+      onShowToast('⚠️ Lỗi kết nối máy chủ.');
+    } finally {
+      setIsResettingAdmin(false);
     }
   };
 
@@ -1040,66 +1075,146 @@ export const NeonDatabaseModal: React.FC<NeonDatabaseModalProps> = ({
                   {adminAccounts.map((acc) => {
                     const isSelf =
                       acc.username?.toLowerCase() === (adminUser?.username || '').toLowerCase();
+                    const isLocked =
+                      Boolean(acc.locked_until) &&
+                      new Date(acc.locked_until).getTime() > Date.now();
+                    const hasFailedAttempts = Number(acc.failed_attempts || 0) > 0;
+                    const isEditingReset = resetTargetAdminId === acc.id;
+
                     return (
                       <div
                         key={acc.id}
-                        className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3 flex-wrap"
+                        className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5"
                       >
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-white text-xs">
-                              {acc.username}
-                            </span>
-                            <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold text-[10px]">
-                              {acc.role}
-                            </span>
-                            {isSelf && (
-                              <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[10px]">
-                                Đang đăng nhập
+                        <div className="flex items-center justify-between gap-3 flex-wrap">
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-mono font-bold text-white text-xs">
+                                {acc.username}
                               </span>
+                              <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold text-[10px]">
+                                {acc.role}
+                              </span>
+                              {isSelf && (
+                                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[10px]">
+                                  Đang đăng nhập
+                                </span>
+                              )}
+                              {isLocked && (
+                                <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold text-[10px]">
+                                  Đang tạm khóa ({acc.failed_attempts || 0} lần sai)
+                                </span>
+                              )}
+                              {!isLocked && hasFailedAttempts && (
+                                <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px]">
+                                  Thử sai: {acc.failed_attempts}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-400">
+                              {acc.display_name} • Phiên hoạt động: {acc.active_sessions || 0} • Đăng nhập gần nhất:{' '}
+                              {acc.last_login_at
+                                ? new Date(acc.last_login_at).toLocaleString('vi-VN')
+                                : 'Chưa ghi nhận'}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {(isLocked || hasFailedAttempts) && (
+                              <button
+                                type="button"
+                                disabled={isResettingAdmin}
+                                onClick={() => handleUnlockOrResetAdmin(acc.id)}
+                                className="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-bold text-xs flex items-center gap-1"
+                              >
+                                <Unlock className="w-3.5 h-3.5" />
+                                <span>Mở khóa</span>
+                              </button>
+                            )}
+
+                            {isSelf ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onClose();
+                                  openAdminModal(
+                                    'Đổi Mật Khẩu & Tên Đăng Nhập Admin',
+                                    'Cập nhật mật khẩu mã hóa Scrypt trực tiếp trên Neon PostgreSQL.'
+                                  );
+                                }}
+                                className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1"
+                              >
+                                <KeyRound className="w-3.5 h-3.5" />
+                                <span>Đổi mật khẩu</span>
+                              </button>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (isEditingReset) {
+                                      setResetTargetAdminId(null);
+                                      setResetAdminPasswordValue('');
+                                    } else {
+                                      setResetTargetAdminId(acc.id);
+                                      setResetAdminPasswordValue('');
+                                    }
+                                  }}
+                                  className="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 font-bold text-xs flex items-center gap-1"
+                                >
+                                  <KeyRound className="w-3.5 h-3.5" />
+                                  <span>Đặt lại MK</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteAdminAccount(acc.id)}
+                                  className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1 transition-colors ${
+                                    confirmDeleteAdminId === acc.id
+                                      ? 'bg-rose-600 text-white'
+                                      : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30'
+                                  }`}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>
+                                    {confirmDeleteAdminId === acc.id ? 'Xác nhận xóa' : 'Xóa'}
+                                  </span>
+                                </button>
+                              </>
                             )}
                           </div>
-                          <p className="text-[11px] text-slate-400">
-                            {acc.display_name} • Phiên hoạt động: {acc.active_sessions || 0} • Đăng nhập gần nhất:{' '}
-                            {acc.last_login_at
-                              ? new Date(acc.last_login_at).toLocaleString('vi-VN')
-                              : 'Chưa ghi nhận'}
-                          </p>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          {isSelf ? (
+                        {isEditingReset && (
+                          <div className="pt-2 border-t border-slate-800/80 flex items-center gap-2 flex-wrap">
+                            <input
+                              type="text"
+                              value={resetAdminPasswordValue}
+                              onChange={(e) => setResetAdminPasswordValue(e.target.value)}
+                              placeholder="Nhập mật khẩu mới (>= 6 ký tự) hoặc để trống để chỉ mở khóa..."
+                              className="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-amber-500"
+                            />
+                            <button
+                              type="button"
+                              disabled={isResettingAdmin}
+                              onClick={() =>
+                                handleUnlockOrResetAdmin(acc.id, resetAdminPasswordValue)
+                              }
+                              className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs"
+                            >
+                              {isResettingAdmin ? 'Đang lưu...' : 'Xác nhận'}
+                            </button>
                             <button
                               type="button"
                               onClick={() => {
-                                onClose();
-                                openAdminModal(
-                                  'Đổi Mật Khẩu & Tên Đăng Nhập Admin',
-                                  'Cập nhật mật khẩu mã hóa Scrypt trực tiếp trên Neon PostgreSQL.'
-                                );
+                                setResetTargetAdminId(null);
+                                setResetAdminPasswordValue('');
                               }}
-                              className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1"
+                              className="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold"
                             >
-                              <KeyRound className="w-3.5 h-3.5" />
-                              <span>Đổi mật khẩu</span>
+                              Hủy
                             </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteAdminAccount(acc.id)}
-                              className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1 transition-colors ${
-                                confirmDeleteAdminId === acc.id
-                                  ? 'bg-rose-600 text-white'
-                                  : 'bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30'
-                              }`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>
-                                {confirmDeleteAdminId === acc.id ? 'Xác nhận xóa' : 'Xóa'}
-                              </span>
-                            </button>
-                          )}
-                        </div>
+                          </div>
+                        )}
                       </div>
                     );
                   })}

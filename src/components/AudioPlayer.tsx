@@ -172,7 +172,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   };
 
   const handleDownloadAudio = () => {
-    const filename = `everai_${Date.now()}.${audioType}`;
+    const filename = `giong_noi_ai_${Date.now()}.${audioType}`;
     const a = document.createElement("a");
     a.href = audioUrl;
     a.download = filename;
@@ -184,7 +184,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
   const handleDownloadSrt = () => {
     if (!srtContent) return;
-    downloadFile(srtContent, `everai_subtitle_${Date.now()}.srt`, "application/x-subrip");
+    downloadFile(srtContent, `giong_noi_ai_subtitle_${Date.now()}.srt`, "application/x-subrip");
   };
 
   const formatTime = (secs: number) => {

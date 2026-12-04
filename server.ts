@@ -4,6 +4,8 @@ import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { lookup as dnsLookup } from 'dns/promises';
+import net from 'net';
 import {
   testNeonConnection,
   saveNeonConnectionString,
@@ -18,6 +20,7 @@ import {
   listAdminAccountsInNeon,
   createAdminAccountInNeon,
   deleteAdminAccountInNeon,
+  adminResetOtherAdminPasswordInNeon,
   getPublicAppSettingsFromNeon,
   getAllAdminSettingsFromNeon,
   getRuntimeApiKeysFromNeon,
@@ -104,7 +107,7 @@ app.use((req, res, next) => {
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT, DELETE, PATCH');
   res.setHeader(
     'Access-Control-Allow-Headers',
-    'Content-Type, Authorization, X-Requested-With, X-Admin-Token, X-Member-Token, X-Gemini-Api-Key, X-RapidAPI-Key, Accept, Origin, Cache-Control'
+    'Content-Type, Authorization, X-API-Key, X-Requested-With, X-Admin-Token, X-Member-Token, X-Gemini-Api-Key, X-RapidAPI-Key, Accept, Origin, Cache-Control'
   );
   res.setHeader('Access-Control-Max-Age', '86400');
   if (req.method === 'OPTIONS') {
@@ -342,81 +345,681 @@ app.use(['/api/vidkraken', '/minhhieu/api/vidkraken'], async (req, res) => {
   }
 });
 
-// EverAI Text to Speech (TTS) Proxy Endpoints
-const EVERAI_DEFAULT_KEY = process.env.EVERAI_API_KEY || 'JZoMqN64fgxOuVcxViFyLj6YinIsiVbc0';
+// =========================================================================
+// GIỌNG NÓI AI TTS API PROXY (https://voice.vemaybaynhauyen.com) & SSRF HELPERS
+// =========================================================================
+const VOICE_API_BASE = 'https://voice.vemaybaynhauyen.com';
+const DEFAULT_DHARMA_VOICE = 'Giảng Đạo';
 
-app.post(['/api/everai/tts', '/minhhieu/api/everai/tts', '/api/api/everai/tts', '/minhhieu/api/api/everai/tts'], async (req, res) => {
+function getServerDefaultVoiceKey(): string {
+  const candidate = (process.env.GNAI_API_KEY || process.env.VOICE_API_KEY || '').trim();
+  return candidate.startsWith('gnai_') ? candidate : '';
+}
+
+async function resolveVoiceApiKey(req?: express.Request): Promise<string> {
+  const xApiKey = req ? String(req.headers['x-api-key'] || '').trim() : '';
+  if (xApiKey && xApiKey.startsWith('gnai_') && xApiKey.length >= 12) {
+    return xApiKey;
+  }
+  const auth = req ? String(req.headers.authorization || '').trim() : '';
+  if (auth.toLowerCase().startsWith('bearer ')) {
+    const token = auth.slice(7).trim();
+    if (token && token.startsWith('gnai_') && token.length >= 12) {
+      return token;
+    }
+  }
   try {
     const runtimeKeys = await getRuntimeApiKeysFromNeon();
-    const fallbackEverKey = runtimeKeys.everaiApiKey || EVERAI_DEFAULT_KEY;
-    let authHeader = req.headers.authorization || `Bearer ${fallbackEverKey}`;
-    if (runtimeKeys.everaiApiKey && authHeader === `Bearer ${EVERAI_DEFAULT_KEY}`) {
-      authHeader = `Bearer ${runtimeKeys.everaiApiKey}`;
+    const dbKey = runtimeKeys.gnaiApiKey || runtimeKeys.everaiApiKey || '';
+    if (dbKey && dbKey.startsWith('gnai_')) {
+      return dbKey;
     }
-    const payload = req.body;
+  } catch {}
+  return getServerDefaultVoiceKey();
+}
 
-    const vkRes = await fetch('https://www.everai.vn/api/v1/tts', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: authHeader,
-      },
-      body: JSON.stringify(payload),
+const LEGACY_VOICE_MAP: Record<string, string> = {
+  'voice-ab888766-b59f-402b': 'Giảng Đạo',
+  'voice-74bb4b22-98a7-41a4': 'Minh Hiếu',
+  'voice-0e62b161-5866-4e85': 'Thiền Tâm Đức',
+  'voice-f9ae90f1-12e4-470d': 'Thiện Minh',
+  vi_male_lehoang_mb: 'Minh Đức',
+  vi_male_dominhhieu_mb: 'Giảng Đạo',
+  vi_male_dominhhieu_mn: 'Minh Hiếu',
+  vi_male_nhanvatnam_default: 'Giảng Đạo',
+  vi_male_minhtriet_mb: 'Minh Triết',
+  vi_male_ductrong_mb: 'Đức Trí',
+  vi_female_kieunhi_mn: 'Thùy Dung',
+  vi_female_thuytrang_mb: 'Mai Anh',
+  vi_female_hacuc_mb: 'Ngọc Huyền',
+  vi_female_hoaian_mb: 'Hoài An',
+  en_female_emily_us: 'Adam',
+  en_male_echo_default: 'Adam',
+  en_female_elara_br: 'Adam',
+};
+
+let cachedVoicesPayload: { expiresAt: number; data: any } | null = null;
+
+function sortVoicesPrioritizingDharma<T extends { name: string; description?: string }>(voices: T[]): T[] {
+  const score = (v: T) => {
+    const n = String(v.name || '').trim().toLowerCase();
+    const d = String(v.description || '').toLowerCase();
+    if (n === 'giảng đạo') return 0;
+    if (n === 'minh hiếu') return 1;
+    if (n.includes('thiền')) return 2;
+    if (d.includes('tin tức')) return 3;
+    return 10;
+  };
+  return [...voices].sort((a, b) => score(a) - score(b));
+}
+
+async function fetchVoiceCatalogFromUpstream(): Promise<{
+  default_voice: string;
+  upstream_default_voice: string;
+  recommended_dharma_voice: string;
+  voices: Array<{ name: string; description: string; gender: string }>;
+}> {
+  if (cachedVoicesPayload && cachedVoicesPayload.expiresAt > Date.now()) {
+    return cachedVoicesPayload.data;
+  }
+  try {
+    const r = await fetch(`${VOICE_API_BASE}/api/v1/voices`, {
+      signal: AbortSignal.timeout(8000),
     });
-
-    const textData = await vkRes.text();
-    let data: any;
-    try {
-      data = JSON.parse(textData);
-    } catch {
-      data = { status: vkRes.ok ? 1 : 0, error_message: textData || `HTTP ${vkRes.status}` };
+    if (r.ok) {
+      const json: any = await r.json();
+      const rawVoices: Array<{ name: string; description: string; gender: string }> = Array.isArray(json?.voices)
+        ? json.voices
+        : [];
+      const voices = sortVoicesPrioritizingDharma(rawVoices);
+      const dharmaMatch =
+        voices.find((v) => v.name.toLowerCase() === 'giảng đạo') ||
+        voices.find((v) => v.name.toLowerCase().includes('giảng đạo')) ||
+        voices.find((v) => v.name.toLowerCase().includes('minh hiếu')) ||
+        voices[0];
+      const payload = {
+        default_voice: dharmaMatch?.name || DEFAULT_DHARMA_VOICE,
+        upstream_default_voice: json?.default_voice || 'Adam',
+        recommended_dharma_voice: dharmaMatch?.name || DEFAULT_DHARMA_VOICE,
+        voices,
+      };
+      cachedVoicesPayload = { expiresAt: Date.now() + 5 * 60 * 1000, data: payload };
+      return payload;
     }
-    return res.status(vkRes.status).json(data);
+  } catch (err: any) {
+    console.warn('Voice catalog fetch fallback:', err?.message || err);
+  }
+  return {
+    default_voice: DEFAULT_DHARMA_VOICE,
+    upstream_default_voice: 'Adam',
+    recommended_dharma_voice: DEFAULT_DHARMA_VOICE,
+    voices: [
+      { name: 'Giảng Đạo', description: 'Nam · Nam · Giọng cộng đồng', gender: 'male' },
+      { name: 'Minh Hiếu', description: 'Nam · Trung · Giọng cộng đồng', gender: 'male' },
+      { name: 'Thiền Tâm Đức', description: 'Nam · Bắc · Phong cách kể chuyện', gender: 'male' },
+      { name: 'Mai Anh', description: 'Nữ · Bắc · Phong cách tin tức', gender: 'female' },
+      { name: 'Thùy Dung', description: 'Nữ · Nam · Phong cách tin tức', gender: 'female' },
+      { name: 'Minh Đức', description: 'Nam · Bắc · Phong cách tin tức', gender: 'male' },
+      { name: 'Minh Triết', description: 'Nam · Nam · Phong cách tin tức', gender: 'male' },
+      { name: 'Thiện Minh', description: 'Nam · Bắc · Phong cách kể chuyện', gender: 'male' },
+      { name: 'Ngọc Huyền', description: 'Nữ · Bắc · Giọng đọc tự nhiên', gender: 'female' },
+      { name: 'Adam', description: 'Nam · Nam · Giọng đọc tự nhiên', gender: 'male' },
+    ],
+  };
+}
+
+function resolveRequestedVoiceName(
+  rawVoice: string | undefined,
+  catalog: { recommended_dharma_voice: string; voices: Array<{ name: string }> }
+): string {
+  let requested = String(rawVoice || '').trim();
+  if (LEGACY_VOICE_MAP[requested]) {
+    requested = LEGACY_VOICE_MAP[requested];
+  }
+  const validNames = new Set(catalog.voices.map((v) => v.name));
+  if (validNames.has(requested)) {
+    return requested;
+  }
+  const ciMatch = catalog.voices.find((v) => v.name.toLowerCase() === requested.toLowerCase());
+  if (ciMatch) return ciMatch.name;
+  if (!requested || requested.startsWith('voice-') || requested.startsWith('vi_') || requested.startsWith('en_')) {
+    return catalog.recommended_dharma_voice || DEFAULT_DHARMA_VOICE;
+  }
+  return requested;
+}
+
+async function createUpstreamTtsJob(
+  apiKey: string,
+  text: string,
+  voice: string
+): Promise<{
+  ok: boolean;
+  statusCode: number;
+  data: any;
+}> {
+  const upstreamRes = await fetch(`${VOICE_API_BASE}/member-api/tts`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-API-Key': apiKey,
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      text: text.slice(0, 9900),
+      voice,
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+
+  const textData = await upstreamRes.text();
+  let data: any;
+  try {
+    data = JSON.parse(textData);
+  } catch {
+    data = { ok: false, error: textData || `HTTP ${upstreamRes.status}` };
+  }
+  return { ok: upstreamRes.ok && data?.ok !== false, statusCode: upstreamRes.status, data };
+}
+
+async function getUpstreamTtsJobStatus(apiKey: string, jobId: string): Promise<{
+  ok: boolean;
+  statusCode: number;
+  data: any;
+}> {
+  const upstreamRes = await fetch(`${VOICE_API_BASE}/member-api/tts/${encodeURIComponent(jobId)}`, {
+    method: 'GET',
+    headers: {
+      'X-API-Key': apiKey,
+      Authorization: `Bearer ${apiKey}`,
+      Accept: 'application/json',
+    },
+    signal: AbortSignal.timeout(12000),
+  });
+  const textData = await upstreamRes.text();
+  let data: any;
+  try {
+    data = JSON.parse(textData);
+  } catch {
+    data = { ok: false, error: textData || `HTTP ${upstreamRes.status}` };
+  }
+  return { ok: upstreamRes.ok && data?.ok !== false, statusCode: upstreamRes.status, data };
+}
+
+const voiceSampleAudioCache = new Map<string, { buffer: Buffer; contentType: string; expiresAt: number }>();
+
+function isPrivateOrBlockedIp(ip: string): boolean {
+  const clean = ip.replace(/^::ffff:/i, '');
+  if (net.isIPv4(clean)) {
+    const parts = clean.split('.').map(Number);
+    if (parts.length !== 4 || parts.some((n) => Number.isNaN(n))) return true;
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  if (net.isIPv6(clean)) {
+    const lower = clean.toLowerCase();
+    return (
+      lower === '::1' ||
+      lower === '::' ||
+      lower.startsWith('fc') ||
+      lower.startsWith('fd') ||
+      lower.startsWith('fe80')
+    );
+  }
+  return true;
+}
+
+async function assertSafePublicHttpUrl(rawUrl: string): Promise<URL> {
+  const parsed = new URL(rawUrl);
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('Chỉ hỗ trợ liên kết http:// hoặc https://');
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error('URL không được chứa thông tin đăng nhập.');
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (
+    !host ||
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal')
+  ) {
+    throw new Error('Không cho phép truy cập tên miền nội bộ.');
+  }
+  if (net.isIP(host)) {
+    if (isPrivateOrBlockedIp(host)) {
+      throw new Error('Địa chỉ IP nội bộ không được phép.');
+    }
+    return parsed;
+  }
+  const resolved = await dnsLookup(host, { all: true });
+  if (!resolved || resolved.length === 0) {
+    throw new Error('Không phân giải được tên miền.');
+  }
+  for (const entry of resolved) {
+    if (isPrivateOrBlockedIp(entry.address)) {
+      throw new Error('Tên miền trỏ vào dải IP nội bộ bị chặn.');
+    }
+  }
+  return parsed;
+}
+
+// 0. GET /api/tts/me - Verify Giọng Nói AI account & credits via GET /member-api/me
+app.get(
+  ['/api/tts/me', '/minhhieu/api/tts/me', '/api/giong-noi-ai/me', '/minhhieu/api/giong-noi-ai/me'],
+  async (req, res) => {
+    try {
+      const apiKey = await resolveVoiceApiKey(req);
+      if (!apiKey) {
+        return res.json({
+          ok: false,
+          hasKey: false,
+          loggedIn: false,
+          error_message: 'Chưa cấu hình GNAI_API_KEY cho Giọng Nói AI (voice.vemaybaynhauyen.com).',
+        });
+      }
+      const upstreamRes = await fetch(`${VOICE_API_BASE}/member-api/me`, {
+        method: 'GET',
+        headers: {
+          'X-API-Key': apiKey,
+          Authorization: `Bearer ${apiKey}`,
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(10000),
+      });
+      const json: any = await upstreamRes.json().catch(() => ({}));
+      const member = json?.member || {};
+      if (!upstreamRes.ok || !member?.logged_in) {
+        return res.status(upstreamRes.ok ? 401 : upstreamRes.status).json({
+          ok: false,
+          hasKey: true,
+          loggedIn: false,
+          error_message: json?.error || json?.detail || 'API Key Giọng Nói AI không hợp lệ hoặc chưa đăng nhập.',
+        });
+      }
+      return res.json({
+        ok: true,
+        hasKey: true,
+        loggedIn: true,
+        member: {
+          logged_in: true,
+          username: member.username || '',
+          plan_label: member.plan_label || '',
+          credits: member.credits ?? 0,
+          limit_chars: member.limit_chars ?? 10000,
+        },
+      });
+    } catch (error: any) {
+      return res.status(500).json({
+        ok: false,
+        hasKey: false,
+        loggedIn: false,
+        error_message: error?.message || 'Lỗi kiểm tra tài khoản Giọng Nói AI',
+      });
+    }
+  }
+);
+
+// 1. GET /api/tts/voices - Public voice catalog from voice.vemaybaynhauyen.com/api/v1/voices
+app.get(
+  [
+    '/api/tts/voices',
+    '/api/giong-noi-ai/voices',
+    '/api/everai/voices',
+    '/minhhieu/api/tts/voices',
+    '/minhhieu/api/giong-noi-ai/voices',
+    '/minhhieu/api/everai/voices',
+  ],
+  async (_req, res) => {
+    const catalog = await fetchVoiceCatalogFromUpstream();
+    return res.json({ ok: true, ...catalog });
+  }
+);
+
+// 2. POST /api/tts/jobs (& /api/tts/create, /api/giong-noi-ai/tts, /api/everai/tts aliases) - Submit TTS job
+app.post(
+  [
+    '/api/tts/jobs',
+    '/api/tts/create',
+    '/minhhieu/api/tts/jobs',
+    '/minhhieu/api/tts/create',
+    '/api/giong-noi-ai/tts',
+    '/minhhieu/api/giong-noi-ai/tts',
+    '/api/everai/tts',
+    '/minhhieu/api/everai/tts',
+    '/api/api/everai/tts',
+    '/minhhieu/api/api/everai/tts',
+  ],
+  async (req, res) => {
+    try {
+      const apiKey = await resolveVoiceApiKey(req);
+      if (!apiKey) {
+        return res.status(401).json({
+          ok: false,
+          status: 0,
+          error_message: 'Chưa cấu hình GNAI_API_KEY cho Giọng Nói AI. Vui lòng lưu khóa gnai_... trong Cài Đặt Admin.',
+        });
+      }
+      const rawText = String(req.body?.text ?? req.body?.input_text ?? '').trim();
+      if (!rawText) {
+        return res.status(400).json({ ok: false, status: 0, error_message: 'Thiếu nội dung văn bản để tạo giọng đọc.' });
+      }
+      const catalog = await fetchVoiceCatalogFromUpstream();
+      const requestedVoice = resolveRequestedVoiceName(req.body?.voice ?? req.body?.voice_code, catalog);
+
+      const { ok, statusCode, data } = await createUpstreamTtsJob(apiKey, rawText, requestedVoice);
+      if (!ok) {
+        return res.status(statusCode || 500).json({
+          ok: false,
+          status: 0,
+          error_message: data?.error || data?.detail || data?.message || `Lỗi Giọng Nói AI HTTP ${statusCode}`,
+        });
+      }
+
+      const jobId = data.job_id;
+      return res.json({
+        ...data,
+        status: 1,
+        upstream_status: data.status,
+        result: {
+          request_id: jobId,
+          characters: data.chars || rawText.length,
+          voice: data.voice || requestedVoice,
+          limit_chars: data.limit_chars || 10000,
+          status: data.status || 'queued',
+        },
+      });
+    } catch (error: any) {
+      console.error('Giọng Nói AI TTS POST error:', error);
+      return res.status(500).json({
+        ok: false,
+        status: 0,
+        error_message: error?.message || 'Lỗi kết nối máy chủ Giọng Nói AI',
+      });
+    }
+  }
+);
+
+// 2b. POST /api/tts - Synchronous create + poll wrapper for single-shot callers (VideoDubbing, UrlTranscribe, TextSplitter)
+app.post(['/api/tts', '/minhhieu/api/tts'], async (req, res) => {
+  try {
+    const apiKey = await resolveVoiceApiKey(req);
+    if (!apiKey) {
+      return res.status(401).json({
+        ok: false,
+        status: 0,
+        error_message: 'Chưa cấu hình GNAI_API_KEY cho Giọng Nói AI.',
+      });
+    }
+    const rawText = String(req.body?.text ?? req.body?.input_text ?? '').trim();
+    if (!rawText) {
+      return res.status(400).json({ ok: false, status: 0, error_message: 'Thiếu nội dung văn bản cần đọc.' });
+    }
+    const catalog = await fetchVoiceCatalogFromUpstream();
+    const requestedVoice = resolveRequestedVoiceName(req.body?.voice ?? req.body?.voice_code, catalog);
+
+    const created = await createUpstreamTtsJob(apiKey, rawText, requestedVoice);
+    if (!created.ok || !created.data?.job_id) {
+      return res.status(created.statusCode || 500).json({
+        ok: false,
+        status: 0,
+        error_message: created.data?.error || created.data?.detail || 'Không khởi tạo được tác vụ Giọng Nói AI.',
+      });
+    }
+
+    const jobId = String(created.data.job_id);
+    const deadline = Date.now() + 90000;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 1500));
+      const polled = await getUpstreamTtsJobStatus(apiKey, jobId);
+      if (!polled.ok) continue;
+      const st = String(polled.data?.status || '').toLowerCase();
+      if (st === 'completed' || st === 'done' || st === 'success') {
+        const audioLink = `/api/tts/audio/${encodeURIComponent(jobId)}`;
+        return res.json({
+          ok: true,
+          status: 1,
+          job_id: jobId,
+          result: {
+            request_id: jobId,
+            characters: created.data.chars || rawText.length,
+            voice_code: created.data.voice || requestedVoice,
+            status: 'done',
+            progress: 100,
+            audio_link: audioLink,
+          },
+        });
+      }
+      if (st === 'failed' || st === 'error' || st === 'cancelled') {
+        return res.status(502).json({
+          ok: false,
+          status: 0,
+          error_message: polled.data?.error || 'Giọng Nói AI xử lý tác vụ thất bại.',
+        });
+      }
+    }
+
+    return res.status(504).json({
+      ok: false,
+      status: 0,
+      error_message: 'Hết thời gian chờ tổng hợp Giọng Nói AI.',
+    });
   } catch (error: any) {
-    console.error('EverAI TTS POST error:', error);
-    return res.status(500).json({ status: 0, error_message: error.message || 'Lỗi kết nối EverAI TTS' });
+    console.error('Synchronous /api/tts error:', error);
+    return res.status(500).json({
+      ok: false,
+      status: 0,
+      error_message: error?.message || 'Lỗi máy chủ Giọng Nói AI',
+    });
   }
 });
 
-app.get(['/api/everai/tts/:id', '/minhhieu/api/everai/tts/:id', '/api/api/everai/tts/:id', '/minhhieu/api/api/everai/tts/:id'], async (req, res) => {
-  try {
-    const { id } = req.params;
-    const runtimeKeys = await getRuntimeApiKeysFromNeon();
-    const fallbackEverKey = runtimeKeys.everaiApiKey || EVERAI_DEFAULT_KEY;
-    let authHeader = req.headers.authorization || `Bearer ${fallbackEverKey}`;
-    if (runtimeKeys.everaiApiKey && authHeader === `Bearer ${EVERAI_DEFAULT_KEY}`) {
-      authHeader = `Bearer ${runtimeKeys.everaiApiKey}`;
-    }
-
-    const vkRes = await fetch(`https://www.everai.vn/api/v1/tts/${encodeURIComponent(id)}`, {
-      method: 'GET',
-      headers: {
-        Authorization: authHeader,
-      },
-    });
-
-    const textData = await vkRes.text();
-    let data: any;
+// 3. GET /api/tts/jobs/:id (& /api/tts/status/:id, /api/giong-noi-ai/tts/:id aliases) - Poll job status
+app.get(
+  [
+    '/api/tts/jobs/:id',
+    '/api/tts/status/:id',
+    '/minhhieu/api/tts/jobs/:id',
+    '/minhhieu/api/tts/status/:id',
+    '/api/giong-noi-ai/tts/:id',
+    '/minhhieu/api/giong-noi-ai/tts/:id',
+    '/api/everai/tts/:id',
+    '/minhhieu/api/everai/tts/:id',
+    '/api/api/everai/tts/:id',
+    '/minhhieu/api/api/everai/tts/:id',
+  ],
+  async (req, res) => {
     try {
-      data = JSON.parse(textData);
-    } catch {
-      data = { status: vkRes.ok ? 1 : 0, error_message: textData || `HTTP ${vkRes.status}` };
-    }
-    return res.status(vkRes.status).json(data);
-  } catch (error: any) {
-    console.error('EverAI TTS GET error:', error);
-    return res.status(500).json({ status: 0, error_message: error.message || 'Lỗi kiểm tra tiến trình EverAI TTS' });
-  }
-});
+      const id = String(req.params.id || '').trim();
+      if (!/^[a-zA-Z0-9_-]{4,120}$/.test(id)) {
+        return res.status(400).json({ ok: false, status: 0, error_message: 'Mã tác vụ giọng đọc không hợp lệ.' });
+      }
+      const apiKey = await resolveVoiceApiKey(req);
+      if (!apiKey) {
+        return res.status(401).json({
+          ok: false,
+          status: 0,
+          error_message: 'Chưa cấu hình GNAI_API_KEY cho Giọng Nói AI.',
+        });
+      }
 
-// EverAI & Server Health Check Endpoint (for testing backend connectivity from GitHub Pages)
-app.get(['/api/health', '/api/everai/health', '/minhhieu/api/health', '/minhhieu/api/everai/health'], (_req, res) => {
+      const { ok, statusCode, data } = await getUpstreamTtsJobStatus(apiKey, id);
+      if (!ok) {
+        return res.status(statusCode || 500).json({
+          ok: false,
+          status: 0,
+          error_message: data?.error || data?.detail || data?.message || `Lỗi kiểm tra TTS HTTP ${statusCode}`,
+        });
+      }
+
+      const rawStatus = String(data.status || '').toLowerCase();
+      const isCompleted = rawStatus === 'completed' || rawStatus === 'done' || rawStatus === 'success';
+      const isFailed = rawStatus === 'failed' || rawStatus === 'error' || rawStatus === 'cancelled';
+      const rawProgress = typeof data.progress === 'number' ? data.progress : 0;
+      const pctProgress = isCompleted ? 100 : rawProgress <= 1 ? Math.round(rawProgress * 100) : Math.round(rawProgress);
+      const proxiedAudioUrl = isCompleted ? `/api/tts/audio/${encodeURIComponent(id)}` : '';
+
+      return res.json({
+        ...data,
+        status: isFailed ? 0 : 1,
+        upstream_status: data.status,
+        error_message: isFailed ? (data.error || 'Tác vụ Giọng Nói AI thất bại') : undefined,
+        audio_url: proxiedAudioUrl || data.audio_url,
+        result: {
+          request_id: data.job_id || id,
+          status: isCompleted ? 'done' : isFailed ? 'FAILURE' : rawStatus || 'running',
+          progress: pctProgress,
+          audio_link: proxiedAudioUrl,
+          duration: data.duration || null,
+          voice: data.voice || null,
+          audio_expired: false,
+        },
+      });
+    } catch (error: any) {
+      console.error('Giọng Nói AI TTS GET status error:', error);
+      return res.status(500).json({
+        ok: false,
+        status: 0,
+        error_message: error?.message || 'Lỗi kiểm tra tiến trình giọng đọc',
+      });
+    }
+  }
+);
+
+// 4. GET /api/tts/audio/:id - Stream authenticated MP3 audio from /member-api/tts/:jobId/audio
+app.get(
+  [
+    '/api/tts/audio/:id',
+    '/api/giong-noi-ai/audio/:id',
+    '/api/everai/audio/:id',
+    '/minhhieu/api/tts/audio/:id',
+    '/minhhieu/api/giong-noi-ai/audio/:id',
+    '/minhhieu/api/everai/audio/:id',
+  ],
+  async (req, res) => {
+    try {
+      const id = String(req.params.id || '').trim();
+      if (!/^[a-zA-Z0-9_-]{4,120}$/.test(id)) {
+        return res.status(400).send('Invalid job id');
+      }
+      const apiKey = await resolveVoiceApiKey(req);
+      if (!apiKey) {
+        return res.status(401).send('Missing GNAI_API_KEY');
+      }
+
+      const upstreamRes = await fetch(`${VOICE_API_BASE}/member-api/tts/${encodeURIComponent(id)}/audio`, {
+        method: 'GET',
+        headers: {
+          'X-API-Key': apiKey,
+          Authorization: `Bearer ${apiKey}`,
+        },
+        signal: AbortSignal.timeout(25000),
+      });
+
+      if (!upstreamRes.ok) {
+        return res.status(upstreamRes.status).send(
+          upstreamRes.status === 409 ? 'Audio not completed yet' : 'Audio not ready or unavailable'
+        );
+      }
+
+      const arrayBuffer = await upstreamRes.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+      const contentType = upstreamRes.headers.get('content-type') || 'audio/mpeg';
+
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Content-Length', String(buffer.length));
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      return res.send(buffer);
+    } catch (error: any) {
+      console.error('Giọng Nói AI audio proxy error:', error);
+      return res.status(500).send('Audio proxy error');
+    }
+  }
+);
+
+// 5. GET /api/tts/voice-sample & /api/tts/sample-audio/:voiceCode - Cached voice preview via Giọng Nói AI
+app.get(
+  ['/api/tts/voice-sample', '/api/tts/sample-audio/:voiceCode'],
+  async (req, res) => {
+    try {
+      const apiKey = await resolveVoiceApiKey(req);
+      if (!apiKey) {
+        return res.status(401).send('Missing GNAI_API_KEY');
+      }
+      const catalog = await fetchVoiceCatalogFromUpstream();
+      const rawVoice = String(req.params.voiceCode || req.query.voice_code || req.query.voice || '').trim();
+      const voiceName = resolveRequestedVoiceName(rawVoice, catalog);
+      const sampleText = String(
+        req.query.text || `Xin chào, đây là giọng đọc ${voiceName} trên hệ thống Giọng Nói AI.`
+      )
+        .trim()
+        .slice(0, 220);
+
+      const cacheKey = `${voiceName}::${sampleText}`;
+      const cached = voiceSampleAudioCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        res.setHeader('Content-Type', cached.contentType);
+        res.setHeader('Content-Length', String(cached.buffer.length));
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        return res.send(cached.buffer);
+      }
+
+      const created = await createUpstreamTtsJob(apiKey, sampleText, voiceName);
+      if (!created.ok || !created.data?.job_id) {
+        return res.status(created.statusCode || 502).send('Cannot synthesize sample');
+      }
+      const jobId = String(created.data.job_id);
+      const deadline = Date.now() + 30000;
+      while (Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 1200));
+        const polled = await getUpstreamTtsJobStatus(apiKey, jobId);
+        const st = String(polled.data?.status || '').toLowerCase();
+        if (st === 'completed' || st === 'done' || st === 'success') {
+          const audioRes = await fetch(`${VOICE_API_BASE}/member-api/tts/${encodeURIComponent(jobId)}/audio`, {
+            headers: { 'X-API-Key': apiKey, Authorization: `Bearer ${apiKey}` },
+            signal: AbortSignal.timeout(15000),
+          });
+          if (!audioRes.ok) return res.status(audioRes.status).send('Sample download failed');
+          const buf = Buffer.from(await audioRes.arrayBuffer());
+          const contentType = audioRes.headers.get('content-type') || 'audio/mpeg';
+          if (voiceSampleAudioCache.size > 40) {
+            const firstKey = voiceSampleAudioCache.keys().next().value;
+            if (firstKey) voiceSampleAudioCache.delete(firstKey);
+          }
+          voiceSampleAudioCache.set(cacheKey, { buffer: buf, contentType, expiresAt: Date.now() + 3600 * 1000 });
+          res.setHeader('Content-Type', contentType);
+          res.setHeader('Content-Length', String(buf.length));
+          return res.send(buf);
+        }
+        if (st === 'failed' || st === 'error') {
+          return res.status(502).send('Sample synthesis failed');
+        }
+      }
+      return res.status(504).send('Sample synthesis timeout');
+    } catch (err: any) {
+      return res.status(500).send(err?.message || 'Sample error');
+    }
+  }
+);
+
+// Health Check Endpoint
+app.get(['/api/health', '/api/everai/health', '/minhhieu/api/health', '/minhhieu/api/everai/health'], async (req, res) => {
+  const activeKey = await resolveVoiceApiKey(req);
   return res.json({
     status: 'ok',
     success: true,
-    service: 'CastTube EverAI Proxy & Podcast Backend',
-    everaiReady: true,
-    hasApiKey: !!process.env.EVERAI_API_KEY || !!EVERAI_DEFAULT_KEY,
+    service: 'Giọng Nói AI TTS & Media Studio Backend',
+    ttsProvider: 'voice.vemaybaynhauyen.com',
+    defaultVoice: DEFAULT_DHARMA_VOICE,
+    hasApiKey: !!activeKey,
     timestamp: new Date().toISOString(),
   });
 });
@@ -506,6 +1109,718 @@ app.get('/api/podcast/meta', async (req, res) => {
   } catch (error: any) {
     console.error('Error fetching YouTube meta:', error);
     return res.status(500).json({ error: error.message || 'Internal server error' });
+  }
+});
+
+// Helper to format ISO/raw date to Vietnamese DD/MM/YYYY
+function formatPublishDateVi(rawDate: string): string {
+  const clean = String(rawDate || '').trim();
+  if (!clean) return '';
+  const dmY = clean.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](20\d{2})/);
+  if (dmY) {
+    return `${dmY[1].padStart(2, '0')}/${dmY[2].padStart(2, '0')}/${dmY[3]}`;
+  }
+  const d = new Date(clean);
+  if (!Number.isNaN(d.getTime())) {
+    const day = String(d.getDate()).padStart(2, '0');
+    const mon = String(d.getMonth() + 1).padStart(2, '0');
+    const yr = d.getFullYear();
+    return `${day}/${mon}/${yr}`;
+  }
+  return clean.slice(0, 40);
+}
+
+function decodeHtmlEntities(str: string): string {
+  return String(str || '')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function makeProxiedImageUrl(rawImgUrl: string): string {
+  if (!rawImgUrl) return '';
+  if (rawImgUrl.startsWith('/api/') || rawImgUrl.startsWith('data:')) return rawImgUrl;
+  return `/api/article-to-video/proxy-image?url=${encodeURIComponent(rawImgUrl)}`;
+}
+
+// Endpoint: CORS-safe SSRF-protected image proxy for Article-to-Video Canvas rendering & MP4 export
+app.get(['/api/article-to-video/proxy-image', '/minhhieu/api/article-to-video/proxy-image'], async (req, res) => {
+  try {
+    const rawUrl = String(req.query.url || '').trim();
+    if (!rawUrl) {
+      return res.status(400).send('Missing url');
+    }
+    const parsedUrl = await assertSafePublicHttpUrl(rawUrl);
+
+    const imgRes = await fetch(parsedUrl.toString(), {
+      method: 'GET',
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        Referer: `${parsedUrl.origin}/`,
+        Accept: 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+      },
+      signal: AbortSignal.timeout(12000),
+    });
+
+    if (!imgRes.ok) {
+      return res.status(imgRes.status).send(`Upstream image error ${imgRes.status}`);
+    }
+
+    const contentType = (imgRes.headers.get('content-type') || '').toLowerCase();
+    if (!contentType.startsWith('image/')) {
+      return res.status(415).send('Unsupported content type');
+    }
+
+    const arrBuf = await imgRes.arrayBuffer();
+    if (arrBuf.byteLength > 10 * 1024 * 1024) {
+      return res.status(413).send('Image too large');
+    }
+
+    const buf = Buffer.from(arrBuf);
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Length', String(buf.length));
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    return res.send(buf);
+  } catch (err: any) {
+    console.warn('Article proxy-image error:', err?.message || err);
+    return res.status(400).send(err?.message || 'Cannot proxy image');
+  }
+});
+
+// Endpoint: Persistent Neon PostgreSQL settings sync for Article Video Creator
+app.get(['/api/article-to-video/settings', '/minhhieu/api/article-to-video/settings'], async (_req, res) => {
+  try {
+    const pub = await getPublicAppSettingsFromNeon();
+    const config = pub?.settings?.article_video_studio_config || null;
+    return res.json({ success: true, config, syncedAt: new Date().toISOString() });
+  } catch (err: any) {
+    return res.json({ success: false, config: null, message: err?.message || 'Chưa tải được cài đặt' });
+  }
+});
+
+app.post(['/api/article-to-video/settings', '/minhhieu/api/article-to-video/settings'], async (req, res) => {
+  try {
+    const payload = req.body && typeof req.body === 'object' ? req.body : {};
+    const safeBrandLogo =
+      typeof payload.brandLogoUrl === 'string' && payload.brandLogoUrl.length <= 2_000_000
+        ? payload.brandLogoUrl
+        : null;
+
+    const cleanConfig = {
+      brandName: String(payload.brandName || '@BảnTinNhanh').slice(0, 80),
+      brandLogoUrl: safeBrandLogo,
+      broadcastStyle: ['vtv', 'tiktok', 'editorial'].includes(payload.broadcastStyle) ? payload.broadcastStyle : 'vtv',
+      selectedTheme: ['tin-tuc', 'doi-song', 'cong-nghe', 'the-thao'].includes(payload.selectedTheme)
+        ? payload.selectedTheme
+        : 'tin-tuc',
+      targetDuration: Math.min(120, Math.max(30, Number(payload.targetDuration) || 60)),
+      selectedVoiceId: String(payload.selectedVoiceId || 'Giảng Đạo').slice(0, 100),
+      voiceSpeed: Math.min(1.5, Math.max(0.7, Number(payload.voiceSpeed) || 1.0)),
+      showSubtitles: payload.showSubtitles !== undefined ? Boolean(payload.showSubtitles) : true,
+      subtitleStyle: ['broadcast', 'tiktok', 'minimal'].includes(payload.subtitleStyle)
+        ? payload.subtitleStyle
+        : 'broadcast',
+      enableBlur: payload.enableBlur !== undefined ? Boolean(payload.enableBlur) : true,
+      blurRadius: Math.min(30, Math.max(4, Number(payload.blurRadius) || 12)),
+      savedProjects: Array.isArray(payload.savedProjects) ? payload.savedProjects.slice(0, 8) : [],
+      updatedAt: new Date().toISOString(),
+    };
+
+    await upsertAppSettingInNeon({
+      key: 'article_video_studio_config',
+      value: cleanConfig,
+      category: 'article_video',
+      isPublic: true,
+      description: 'Cấu hình logo thương hiệu, phong cách nhà đài & dự án Dựng Video Bài Báo 9:16',
+      updatedBy: 'studio_user',
+    });
+
+    return res.json({
+      success: true,
+      config: cleanConfig,
+      message: 'Đã lưu & đồng bộ cấu hình lên dữ liệu Neon PostgreSQL!',
+    });
+  } catch (err: any) {
+    console.error('Save article-to-video settings error:', err);
+    return res.status(500).json({ success: false, message: err?.message || 'Lỗi lưu cài đặt lên Data' });
+  }
+});
+
+// Endpoint: Extract article from URL or raw text, synthesize fresh factual 9:16 script + real images + credit + publish date
+app.post(['/api/article-to-video/extract-article', '/minhhieu/api/article-to-video/extract-article'], async (req, res) => {
+  try {
+    const rawUrl = String(req.body?.url || '').trim();
+    const rawContent = String(req.body?.rawContent || '').trim();
+    const durationSeconds = Math.min(120, Math.max(30, Number(req.body?.durationSeconds) || 60));
+    const theme = String(req.body?.theme || 'tin-tuc').toLowerCase();
+
+    if (!rawUrl && !rawContent) {
+      return res.status(400).json({ success: false, message: 'Vui lòng cung cấp link bài báo hoặc nội dung văn bản bài báo.' });
+    }
+
+    let parsedArticleUrl: URL | null = null;
+    if (rawUrl) {
+      try {
+        parsedArticleUrl = await assertSafePublicHttpUrl(rawUrl);
+      } catch (urlErr: any) {
+        return res.status(400).json({
+          success: false,
+          message: urlErr?.message || 'Link bài báo không hợp lệ.',
+        });
+      }
+    }
+
+    let articleTitle = 'Bản Tin Sự Kiện Nổi Bật';
+    let articleDescription = '';
+    let articleText = rawContent;
+    let articleSource = parsedArticleUrl ? parsedArticleUrl.hostname.replace(/^www\./, '') : 'Nguồn Tổng Hợp';
+    let publishDate = '';
+    let photoCredit = articleSource;
+    const imageDetails: Array<{ url: string; proxiedUrl: string; caption: string; credit: string }> = [];
+    const seenImageUrls = new Set<string>();
+
+    const pushImageCandidate = (candidateRawUrl: string, caption = '', credit = '') => {
+      if (!candidateRawUrl) return;
+      let cleanUrl = decodeHtmlEntities(candidateRawUrl);
+      if (cleanUrl.startsWith('//')) cleanUrl = 'https:' + cleanUrl;
+      else if (cleanUrl.startsWith('/') && parsedArticleUrl) {
+        try {
+          cleanUrl = new URL(cleanUrl, parsedArticleUrl.origin).href;
+        } catch {
+          return;
+        }
+      }
+      if (!/^https?:\/\//i.test(cleanUrl)) return;
+      const lower = cleanUrl.toLowerCase();
+      if (
+        lower.includes('.svg') ||
+        lower.includes('.gif') ||
+        lower.includes('1x1') ||
+        lower.includes('pixel') ||
+        lower.includes('tracking') ||
+        lower.includes('banner_ad') ||
+        lower.includes('/logo') ||
+        lower.includes('favicon') ||
+        lower.includes('avatar') ||
+        lower.includes('icon')
+      ) {
+        return;
+      }
+      if (seenImageUrls.has(cleanUrl)) return;
+      seenImageUrls.add(cleanUrl);
+      imageDetails.push({
+        url: cleanUrl,
+        proxiedUrl: makeProxiedImageUrl(cleanUrl),
+        caption: decodeHtmlEntities(caption).slice(0, 140),
+        credit: decodeHtmlEntities(credit || articleSource).slice(0, 80),
+      });
+    };
+
+    // 1. Fetch & deeply parse web article if URL is provided
+    if (parsedArticleUrl) {
+      try {
+        const articleRes = await fetch(parsedArticleUrl.toString(), {
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7',
+          },
+          signal: AbortSignal.timeout(12000),
+        });
+
+        if (articleRes.ok) {
+          const html = await articleRes.text();
+
+          // A. Extract JSON-LD structured NewsArticle / Article metadata
+          const ldMatches = html.match(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi) || [];
+          for (const block of ldMatches) {
+            const inner = block.replace(/<script[^>]*>/i, '').replace(/<\/script>/i, '').trim();
+            try {
+              const parsedLd = JSON.parse(inner);
+              const items = Array.isArray(parsedLd) ? parsedLd : parsedLd['@graph'] ? parsedLd['@graph'] : [parsedLd];
+              for (const item of items) {
+                if (!item || typeof item !== 'object') continue;
+                if (item.headline && (!articleTitle || articleTitle === 'Bản Tin Sự Kiện Nổi Bật')) {
+                  articleTitle = decodeHtmlEntities(String(item.headline));
+                }
+                if (item.description && !articleDescription) {
+                  articleDescription = decodeHtmlEntities(String(item.description));
+                }
+                if ((item.datePublished || item.dateModified) && !publishDate) {
+                  publishDate = formatPublishDateVi(String(item.datePublished || item.dateModified));
+                }
+                if (item.publisher?.name) {
+                  articleSource = decodeHtmlEntities(String(item.publisher.name));
+                }
+                if (item.author?.name) {
+                  photoCredit = `${articleSource} (${decodeHtmlEntities(String(item.author.name))})`;
+                }
+                if (item.image) {
+                  const imgs = Array.isArray(item.image) ? item.image : [item.image];
+                  for (const im of imgs) {
+                    const imUrl = typeof im === 'string' ? im : im?.url;
+                    if (imUrl) pushImageCandidate(String(imUrl), item.headline || '', articleSource);
+                  }
+                }
+                if (item.articleBody && (!articleText || String(item.articleBody).length > articleText.length)) {
+                  articleText = decodeHtmlEntities(String(item.articleBody));
+                }
+              }
+            } catch {}
+          }
+
+          // B. Extract <meta> tags (support both attribute orders)
+          const getMeta = (attrNames: string[]): string => {
+            for (const name of attrNames) {
+              const r1 = new RegExp(
+                `<meta[^>]+(?:property|name)=["']${name}["'][^>]+content=["']([^"']+)["']`,
+                'i'
+              );
+              const r2 = new RegExp(
+                `<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${name}["']`,
+                'i'
+              );
+              const m = html.match(r1) || html.match(r2);
+              if (m && m[1]) return decodeHtmlEntities(m[1]);
+            }
+            return '';
+          };
+
+          const ogTitle = getMeta(['og:title', 'twitter:title']);
+          const titleTag = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+          if (ogTitle) articleTitle = ogTitle;
+          else if (titleTag && articleTitle === 'Bản Tin Sự Kiện Nổi Bật') {
+            articleTitle = decodeHtmlEntities(titleTag[1]);
+          }
+
+          const siteName = getMeta(['og:site_name', 'application-name']);
+          if (siteName) articleSource = siteName;
+
+          if (!articleDescription) {
+            articleDescription = getMeta(['og:description', 'description', 'twitter:description']);
+          }
+
+          if (!publishDate) {
+            const metaDate = getMeta([
+              'article:published_time',
+              'pubdate',
+              'publishdate',
+              'dc.date.issued',
+              'article:modified_time',
+            ]);
+            if (metaDate) publishDate = formatPublishDateVi(metaDate);
+          }
+
+          if (!publishDate) {
+            const vnDateMatch = html.match(
+              /(?:class=["'][^"']*(?:date|time|publish)[^"']*["'][^>]*>|<time[^>]*>)[\s\S]{0,120}?(\d{1,2}[\/\-]\d{1,2}[\/\-]20\d{2})/i
+            );
+            if (vnDateMatch && vnDateMatch[1]) {
+              publishDate = formatPublishDateVi(vnDateMatch[1]);
+            }
+          }
+
+          const ogImg = getMeta(['og:image', 'twitter:image', 'og:image:url']);
+          if (ogImg) pushImageCandidate(ogImg, articleTitle, articleSource);
+
+          // C. Extract <figure> blocks with <img ...> and <figcaption> for exact photo credits
+          const figureRegex = /<figure\b[^>]*>([\s\S]*?)<\/figure>/gi;
+          let figMatch: RegExpExecArray | null;
+          while ((figMatch = figureRegex.exec(html)) !== null) {
+            const figBody = figMatch[1];
+            const srcMatch =
+              figBody.match(/\b(?:data-src|data-original|data-lazy-src|src)=["']([^"']+)["']/i) ||
+              figBody.match(/\bsrcset=["']([^"'\s,]+)/i);
+            const capMatch = figBody.match(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i);
+            const altMatch = figBody.match(/\balt=["']([^"']+)["']/i);
+            const capText = capMatch
+              ? decodeHtmlEntities(capMatch[1].replace(/<[^>]+>/g, ' '))
+              : altMatch
+              ? decodeHtmlEntities(altMatch[1])
+              : '';
+            const creditMatch = capText.match(/(?:Ảnh|Nguồn|Photo|Theo)\s*:\s*([^.)\n]{2,50})/i);
+            const figCredit = creditMatch ? creditMatch[1].trim() : articleSource;
+            if (srcMatch && srcMatch[1]) {
+              pushImageCandidate(srcMatch[1], capText, figCredit);
+              if (imageDetails.length >= 12) break;
+            }
+          }
+
+          // D. Extract remaining body <img> tags
+          const imgTagRegex = /<img\b[^>]*>/gi;
+          let imgTagMatch: RegExpExecArray | null;
+          while ((imgTagMatch = imgTagRegex.exec(html)) !== null) {
+            const tag = imgTagMatch[0];
+            const srcAttr =
+              tag.match(/\b(?:data-src|data-original|data-lazy-src|src)=["']([^"']+)["']/i) ||
+              tag.match(/\bsrcset=["']([^"'\s,]+)/i);
+            const altAttr = tag.match(/\balt=["']([^"']+)["']/i);
+            if (srcAttr && srcAttr[1]) {
+              pushImageCandidate(srcAttr[1], altAttr ? altAttr[1] : '', articleSource);
+              if (imageDetails.length >= 12) break;
+            }
+          }
+
+          // E. Extract body paragraphs cleanly
+          const cleanHtml = html
+            .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+            .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+            .replace(/<nav\b[\s\S]*?<\/nav>/gi, ' ')
+            .replace(/<footer\b[\s\S]*?<\/footer>/gi, ' ')
+            .replace(/<!--[\s\S]*?-->/g, ' ');
+
+          const paragraphs = cleanHtml.match(/<p\b[^>]*>([\s\S]*?)<\/p>/gi);
+          if (paragraphs && paragraphs.length > 0) {
+            const extracted = paragraphs
+              .map((p) => decodeHtmlEntities(p.replace(/<[^>]+>/g, ' ')))
+              .filter((p) => p.length > 35 && !p.toLowerCase().includes('cookie') && !p.toLowerCase().includes('đăng nhập'))
+              .join('\n\n');
+            if (extracted.length > 120 && (!rawContent || extracted.length > rawContent.length)) {
+              articleText = extracted;
+            }
+          }
+
+          if (!articleText && articleDescription) {
+            articleText = articleDescription;
+          }
+          if (!articleText) {
+            articleText = decodeHtmlEntities(cleanHtml.replace(/<[^>]+>/g, ' ')).slice(0, 5000);
+          }
+        }
+      } catch (fetchErr: any) {
+        console.warn('Article fetch fallback:', fetchErr?.message || fetchErr);
+      }
+    }
+
+    if (!articleText && rawContent) {
+      articleText = rawContent;
+    }
+    if (!publishDate) {
+      publishDate = formatPublishDateVi(new Date().toISOString());
+    }
+    if (imageDetails.length > 0 && imageDetails[0].credit) {
+      photoCredit = imageDetails[0].credit;
+    }
+
+    const truncatedText = [articleDescription, articleText].filter(Boolean).join('\n\n').slice(0, 7500);
+    const numScenes = durationSeconds <= 30 ? 3 : durationSeconds <= 60 ? 5 : durationSeconds <= 90 ? 7 : 8;
+
+    // 2. Call Gemini (gemini-4-hydrogen) to synthesize a brand-new, factual broadcast narration script + 6 graphics
+    const { client, hasKey } = await resolveGenAIClient(req);
+
+    const systemPrompt = `Bạn là Tổng Biên Tập Truyền Hình VTV & Chuyên Gia Sản Xuất Video Tin Tức 9:16 (TikTok, YouTube Shorts, Facebook Reels).
+NHIỆM VỤ: Đọc kỹ toàn bộ bài báo bên dưới, sau đó TỔNG HỢP & VIẾT LẠI thành một kịch bản bản tin video dọc 9:16 MỚI HOÀN TOÀN (văn phong phát thanh truyền hình súc tích, cuốn hút, rõ ràng), độ dài khoảng ${durationSeconds} giây chia thành ${numScenes} phân cảnh mạch lạc (Mở đầu hook 3 giây -> Diễn biến/Số liệu -> Kết luận/Thông điệp).
+QUY TẮC TUYỆT ĐỐI:
+1. KHÔNG BỊA ĐẶT: Mọi số liệu, tên riêng, ngày tháng, địa điểm, sự kiện phải bám sát 100% nội dung bài báo gốc. Không sao chép y nguyên từng câu văn báo giấy mà hãy biên tập lại thành lời thoại đọc tự nhiên, dễ nghe.
+2. GHI RÕ NGUỒN & NGÀY ĐĂNG: Sử dụng đúng tên nguồn (${articleSource}) và ngày đăng (${publishDate}).
+3. ĐỒ HỌA DỮ LIỆU (6 loại bắt buộc phải trích xuất số liệu/ý chính thật từ bài báo):
+   - 'chart': Biểu đồ cột từ số liệu thực tế trong bài
+   - 'list': Danh sách 3-4 ý quan trọng nhất kèm emoji icon
+   - 'timeline': Dòng thời gian các mốc sự kiện theo trình tự trong bài
+   - 'diagram': Sơ đồ nguyên nhân - diễn tiến - giải pháp
+   - 'comparison': So sánh 2 mặt / trước-sau của sự kiện
+   - 'big_number': Con số ấn tượng nhất trong bài
+4. AN TOÀN CỘNG ĐỒNG: Cảnh báo các từ nhạy cảm (bạo lực, tai nạn, thương vong) và đề xuất từ thay thế để tránh bị TikTok/Facebook/Shorts bóp tương tác, đồng thời đặt needsBlur: true cho cảnh nào liên quan hiện trường nhạy cảm.
+
+DỮ LIỆU BÀI BÁO:
+- Tiêu đề gốc: ${articleTitle}
+- Nguồn báo: ${articleSource}
+- Ngày đăng: ${publishDate}
+- Tóm tắt: ${articleDescription}
+- Nội dung chi tiết: ${truncatedText}
+
+CHỈ TRẢ VỀ DUY NHẤT 1 JSON HỢP LỆ (KHÔNG DÙNG MARKDOWN):
+{
+  "title": "Tiêu đề bản tin mới hấp dẫn, chuẩn sự thật (dưới 75 ký tự)",
+  "summary": "Tóm tắt mới tổng hợp toàn bộ sự kiện trong 2-3 câu rõ ràng",
+  "theme": "${theme}",
+  "durationSeconds": ${durationSeconds},
+  "source": "${articleSource}",
+  "publishDate": "${publishDate}",
+  "photoCredit": "${photoCredit}",
+  "communitySafetyReport": {
+    "isSafe": true,
+    "rating": "An Toàn (Chuẩn Mực)",
+    "warnings": ["Lời dặn cụ thể tránh vi phạm bản quyền/cộng đồng", "Lời dặn kiểm tra hình ảnh nhạy cảm"],
+    "sensitiveKeywords": [],
+    "recommendedSubstitutions": [{"original": "từ nhạy cảm nếu có", "safe": "từ thay thế an toàn"}],
+    "platformTips": {
+      "tiktok": "Mẹo TikTok cụ thể cho bản tin này",
+      "shorts": "Mẹo YouTube Shorts",
+      "facebook": "Mẹo Facebook Reels"
+    }
+  },
+  "graphics": {
+    "chart": {
+      "title": "Số liệu thực tế từ bài báo",
+      "chartType": "bar",
+      "items": [{"label": "Hạng mục 1", "value": 65}, {"label": "Hạng mục 2", "value": 35}]
+    },
+    "list": {
+      "title": "Các điểm cốt lõi cần biết",
+      "items": [{"icon": "📌", "text": "Ý 1"}, {"icon": "💡", "text": "Ý 2"}, {"icon": "⚡", "text": "Ý 3"}]
+    },
+    "timeline": {
+      "title": "Diễn biến theo trình tự",
+      "milestones": [{"time": "Mốc 1", "event": "Sự kiện 1"}, {"time": "Mốc 2", "event": "Sự kiện 2"}, {"time": "Hiện tại", "event": "Kết quả"}]
+    },
+    "diagram": {
+      "title": "Phân tích nguyên nhân - tác động",
+      "steps": [{"step": "1. Nguyên nhân", "desc": "..."}, {"step": "2. Diễn biến", "desc": "..."}, {"step": "3. Kết quả", "desc": "..."}]
+    },
+    "comparison": {
+      "title": "Đối chiếu thông tin",
+      "leftTitle": "Khía cạnh A",
+      "leftItems": ["Điểm 1", "Điểm 2"],
+      "rightTitle": "Khía cạnh B",
+      "rightItems": ["Điểm 1", "Điểm 2"]
+    },
+    "big_number": {
+      "number": "85%",
+      "label": "Con số nổi bật trong bài báo",
+      "trend": "up"
+    }
+  },
+  "scenes": [
+    {
+      "sceneNumber": 1,
+      "durationSec": 10,
+      "headline": "TIÊU ĐỀ PHÂN CẢNH NGẮN GỌN",
+      "script": "Lời thoại thuyết minh viết lại hoàn toàn mới, tự nhiên, mạch lạc, bám sát bài báo.",
+      "captionText": "Phụ đề tóm tắt hiển thị trên màn hình",
+      "graphicType": "big_number",
+      "needsBlur": false,
+      "blurReason": ""
+    }
+  ]
+}`;
+
+    let parsedResult: any = null;
+
+    if (hasKey) {
+      try {
+        const response = await client.models.generateContent({
+          model: 'gemini-4-hydrogen',
+          contents: systemPrompt,
+          config: {
+            responseMimeType: 'application/json',
+          },
+        });
+
+        const textOutput = String(response.text || '').trim();
+        const cleanJson = textOutput.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+        parsedResult = JSON.parse(cleanJson);
+      } catch (aiErr: any) {
+        console.warn('Gemini article synthesis fallback:', aiErr?.message || aiErr);
+      }
+    }
+
+    // Intelligent factual synthesis fallback if Gemini key unavailable
+    if (!parsedResult || !Array.isArray(parsedResult.scenes) || parsedResult.scenes.length === 0) {
+      const rawSentences = truncatedText
+        .split(/(?<=[.?!])\s+|\n+/)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 22);
+      const sceneDur = Math.max(6, Math.round(durationSeconds / numScenes));
+      const numberMatches = truncatedText.match(/\b\d+(?:[.,]\d+)?\s*(?:%|triệu|tỷ|nghìn|người|tấn|USD|đồng|km|năm|tháng)\b/gi) || [];
+      const topNumber = numberMatches[0] || `${rawSentences.length} ý`;
+
+      const gTypes = ['big_number', 'list', 'chart', 'timeline', 'diagram', 'comparison'];
+      const generatedScenes = Array.from({ length: numScenes }).map((_, i) => {
+        const chunkA = rawSentences[(i * 2) % Math.max(1, rawSentences.length)] || articleTitle;
+        const chunkB = rawSentences[(i * 2 + 1) % Math.max(1, rawSentences.length)] || '';
+        const prefix =
+          i === 0
+            ? `Theo ghi nhận từ ${articleSource} ngày ${publishDate}, `
+            : i === numScenes - 1
+            ? 'Tổng kết lại sự việc, '
+            : 'Thông tin đáng chú ý tiếp theo cho thấy, ';
+        const combinedScript =
+          i === 0
+            ? `${prefix}${chunkA}`
+            : chunkB && chunkB !== chunkA
+            ? `${prefix}${chunkA} ${chunkB}`
+            : `${prefix}${chunkA}`;
+        const lowerS = combinedScript.toLowerCase();
+        const sensitive =
+          lowerS.includes('tai nạn') ||
+          lowerS.includes('thương tích') ||
+          lowerS.includes('tử vong') ||
+          lowerS.includes('va chạm');
+        return {
+          sceneNumber: i + 1,
+          durationSec: sceneDur,
+          headline:
+            i === 0
+              ? `TIN NÓNG: ${articleTitle.slice(0, 44)}`
+              : i === numScenes - 1
+              ? 'TỔNG KẾT & GHI NHẬN'
+              : `ĐIỂM TIN PHÂN CẢNH ${i + 1}`,
+          script: combinedScript.slice(0, 320),
+          captionText: chunkA.slice(0, 95),
+          graphicType: gTypes[i % gTypes.length],
+          needsBlur: sensitive,
+          blurReason: sensitive
+            ? 'Tự động làm mờ cảnh báo hiện trường nhạy cảm để đảm bảo tiêu chuẩn cộng đồng'
+            : '',
+        };
+      });
+
+      parsedResult = {
+        title: articleTitle,
+        summary: rawSentences.slice(0, 2).join(' ') || articleDescription || articleTitle,
+        theme,
+        durationSeconds,
+        source: articleSource,
+        publishDate,
+        photoCredit,
+        communitySafetyReport: {
+          isSafe: true,
+          rating: 'An Toàn (Chuẩn Mực)',
+          warnings: [
+            `Ghi rõ nguồn báo "${articleSource}" và ngày đăng "${publishDate}" để đảm bảo bản quyền báo chí.`,
+            'Tránh giật tít sai sự thật gây hiểu nhầm để giữ đề xuất trên TikTok, YouTube Shorts và Facebook Reels.',
+            'Bật Làm mờ (Blur) cho các phân cảnh hiện trường hoặc gương mặt chưa làm mờ.',
+          ],
+          sensitiveKeywords: ['tai nạn', 'tử vong', 'chấn thương', 'nhạy cảm'].filter((w) =>
+            truncatedText.toLowerCase().includes(w)
+          ),
+          recommendedSubstitutions: [
+            { original: 'chết', safe: 'không qua khỏi / thiệt mạng' },
+            { original: 'máu me', safe: 'hiện trường sự việc' },
+            { original: 'kinh hoàng', safe: 'nghiêm trọng' },
+          ],
+          platformTips: {
+            tiktok: 'Giữ nhịp chuyển cảnh 5-8 giây/cảnh kèm phụ đề rõ nét ở 1/3 dưới màn hình.',
+            shorts: 'Tiêu đề dưới 50 ký tự, nêu rõ ngày đăng và nguồn tin chính thống.',
+            facebook: 'Khung hình nhà đài có thanh chạy chữ tin tức tăng tỷ lệ giữ chân người xem.',
+          },
+        },
+        graphics: {
+          chart: {
+            title: 'Số liệu & mức độ quan tâm trong bài',
+            chartType: 'bar',
+            items: [
+              { label: 'Mức độ trọng tâm', value: 78 },
+              { label: 'Tác động thực tế', value: 64 },
+              { label: 'Tính cập nhật', value: 92 },
+            ],
+          },
+          list: {
+            title: 'Các điểm chính được tổng hợp',
+            items: [
+              { icon: '📌', text: (rawSentences[0] || articleTitle).slice(0, 52) },
+              { icon: '💡', text: (rawSentences[1] || `Nguồn tin: ${articleSource}`).slice(0, 52) },
+              { icon: '⚡', text: (rawSentences[2] || `Cập nhật ngày ${publishDate}`).slice(0, 52) },
+            ],
+          },
+          timeline: {
+            title: 'Dòng thời gian sự kiện',
+            milestones: [
+              { time: 'Khởi phát', event: (rawSentences[0] || 'Ghi nhận thông tin ban đầu').slice(0, 42) },
+              { time: 'Diễn biến', event: (rawSentences[1] || 'Cập nhật chi tiết chính').slice(0, 42) },
+              { time: publishDate, event: (rawSentences[2] || 'Thông báo mới nhất từ báo').slice(0, 42) },
+            ],
+          },
+          diagram: {
+            title: 'Sơ đồ diễn tiến sự việc',
+            steps: [
+              { step: '1. Bối cảnh', desc: (rawSentences[0] || articleTitle).slice(0, 45) },
+              { step: '2. Chi tiết', desc: (rawSentences[1] || 'Xác minh dữ kiện thực tế').slice(0, 45) },
+              { step: '3. Ghi nhận', desc: (rawSentences[2] || `Đăng tải trên ${articleSource}`).slice(0, 45) },
+            ],
+          },
+          comparison: {
+            title: 'Đối chiếu thông tin chính',
+            leftTitle: 'Ghi nhận ban đầu',
+            leftItems: [(rawSentences[0] || 'Thông tin nền').slice(0, 28), `Ngày ${publishDate}`],
+            rightTitle: 'Cập nhật mới',
+            rightItems: [(rawSentences[1] || 'Diễn biến chính').slice(0, 28), `Nguồn ${articleSource}`],
+          },
+          big_number: {
+            number: topNumber.slice(0, 12),
+            label: `Số liệu nổi bật được trích từ ${articleSource}`,
+            trend: 'up',
+          },
+        },
+        scenes: generatedScenes,
+      };
+    }
+
+    // Fallback thematic curated news illustration photos (proxied cleanly so Canvas never hits CORS)
+    const fallbackThemePhotos: Record<string, string[]> = {
+      'tin-tuc': [
+        'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=1000&auto=format&fit=crop&q=80',
+        'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=1000&auto=format&fit=crop&q=80',
+        'https://images.unsplash.com/photo-1495020689067-958852a7765e?w=1000&auto=format&fit=crop&q=80',
+        'https://images.unsplash.com/photo-1586339949916-3e9457bef6d3?w=1000&auto=format&fit=crop&q=80',
+      ],
+      'doi-song': [
+        'https://images.unsplash.com/photo-1509391365360-2e959784a276?w=1000&auto=format&fit=crop&q=80',
+        'https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?w=1000&auto=format&fit=crop&q=80',
+        'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1000&auto=format&fit=crop&q=80',
+      ],
+      'cong-nghe': [
+        'https://images.unsplash.com/photo-1518770660439-4636190af475?w=1000&auto=format&fit=crop&q=80',
+        'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1000&auto=format&fit=crop&q=80',
+        'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1000&auto=format&fit=crop&q=80',
+      ],
+      'the-thao': [
+        'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1000&auto=format&fit=crop&q=80',
+        'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=1000&auto=format&fit=crop&q=80',
+        'https://images.unsplash.com/photo-1517649763962-0c623266ddc0?w=1000&auto=format&fit=crop&q=80',
+      ],
+    };
+
+    const finalImageDetails =
+      imageDetails.length > 0
+        ? imageDetails
+        : (fallbackThemePhotos[theme] || fallbackThemePhotos['tin-tuc']).map((u) => ({
+            url: u,
+            proxiedUrl: makeProxiedImageUrl(u),
+            caption: articleTitle,
+            credit: `Ảnh minh họa (${articleSource})`,
+          }));
+
+    const candidateProxiedUrls = finalImageDetails.map((item) => item.proxiedUrl);
+
+    if (parsedResult) {
+      parsedResult.source = parsedResult.source || articleSource;
+      parsedResult.publishDate = parsedResult.publishDate || publishDate;
+      parsedResult.photoCredit = parsedResult.photoCredit || photoCredit;
+      parsedResult.articleUrl = rawUrl || '';
+      parsedResult.imageDetails = finalImageDetails;
+      parsedResult.articleImages = candidateProxiedUrls;
+
+      if (Array.isArray(parsedResult.scenes)) {
+        parsedResult.scenes.forEach((sc: any, idx: number) => {
+          const matchedDetail = finalImageDetails[idx % finalImageDetails.length];
+          if (!sc.bgImageUrl) {
+            sc.bgImageUrl = matchedDetail.proxiedUrl;
+          } else {
+            sc.bgImageUrl = makeProxiedImageUrl(sc.bgImageUrl);
+          }
+          sc.photoCredit = sc.photoCredit || matchedDetail.credit || photoCredit;
+          sc.photoCaption = sc.photoCaption || matchedDetail.caption || '';
+        });
+      }
+    }
+
+    return res.json({
+      success: true,
+      data: parsedResult,
+    });
+  } catch (error: any) {
+    console.error('Error in /api/article-to-video/extract-article:', error);
+    return res.status(500).json({ success: false, message: error.message || 'Lỗi xử lý bài báo thành video' });
   }
 });
 
@@ -1558,7 +2873,7 @@ app.post(['/api/ai/generate-script-scenes', '/minhhieu/api/ai/generate-script-sc
 
     const systemInstruction = `Bạn là Nhà biên kịch & Đạo diễn Video ngắn 30s (TikTok, Shorts, Reels, YouTube) số 1 Việt Nam.
 Nhiệm vụ: Tạo kịch bản gồm ĐÚNG 3 PHÂN CẢNH, MỖI CẢNH ĐÚNG 10 GIÂY (Tổng thời lượng = 30 giây).
-ĐẶC BIỆT: Phân cảnh có lời thoại nhân vật và người dẫn truyện chân thực, hỗ trợ gán giọng lồng tiếng EverAI đa dạng (Nam, Nữ, Minh Hiếu).
+ĐẶC BIỆT: Phân cảnh có lời thoại nhân vật và người dẫn truyện chân thực, hỗ trợ gán giọng lồng tiếng Giọng Nói AI đa dạng (Giảng Đạo, Minh Hiếu, Thùy Dung, Mai Anh, Thiện Minh).
 Quy tắc độ dài 10 giây: Mỗi cảnh lời lồng tiếng (narration) có độ dài vừa vặn khoảng 22 - 28 từ tiếng Việt, chứa cảm xúc, nhịp điệu cuốn hút, có thể là lời dẫn chuyện hoặc lời thoại trực tiếp của nhân vật nam / nữ.
 Tuyệt đối không dùng văn mẫu chung chung mà phải bám sát 100% tình tiết, cốt truyện, xung đột của chủ đề người dùng đưa vào.`;
 
@@ -1586,7 +2901,7 @@ Trả về đối tượng JSON theo cấu trúc sau:
       "timeRange": "00:00 - 00:10",
       "characterName": "Tên nhân vật hoặc Người dẫn chuyện",
       "characterGender": "Nam hoặc Nữ",
-      "recommendedVoice": "voice-74bb4b22-98a7-41a4 (Minh Hiếu) hoặc vi_female_kieunhi_mn (Nữ Miền Nam) hoặc voice-f9ae90f1-12e4-470d (Nam Kịch Tính)",
+      "recommendedVoice": "Giảng Đạo hoặc Minh Hiếu hoặc Thùy Dung",
       "narration": "Lời lồng tiếng tiếng Việt chân thực, sâu sắc, đúng ~25 từ",
       "subtitle": "Phụ đề ngắn gọn, bắt tai trên màn hình",
       "visualPrompt": "Detailed English image generation prompt describing dynamic cinematography, atmospheric lighting, high details, 8k",
@@ -1600,7 +2915,7 @@ Trả về đối tượng JSON theo cấu trúc sau:
       "timeRange": "00:10 - 00:20",
       "characterName": "Tên nhân vật hoặc Người dẫn chuyện",
       "characterGender": "Nam hoặc Nữ",
-      "recommendedVoice": "voice-f9ae90f1-12e4-470d hoặc vi_female_thuytrang_mb",
+      "recommendedVoice": "Thiện Minh hoặc Mai Anh",
       "narration": "Lời thoại cao trào tiếng Việt sâu sắc, đúng ~25 từ",
       "subtitle": "Phụ đề cao trào",
       "visualPrompt": "Detailed English prompt for scene 2 with dramatic dynamic motion",
@@ -1614,7 +2929,7 @@ Trả về đối tượng JSON theo cấu trúc sau:
       "timeRange": "00:20 - 00:30",
       "characterName": "Tên nhân vật hoặc Người dẫn chuyện",
       "characterGender": "Nam hoặc Nữ",
-      "recommendedVoice": "voice-ab888766-b59f-402b (Giảng Đạo) hoặc vi_female_kieunhi_mn",
+      "recommendedVoice": "Giảng Đạo",
       "narration": "Lời đúc kết lắng đọng tiếng Việt, đúng ~25 từ",
       "subtitle": "Phụ đề đúc kết",
       "visualPrompt": "Detailed English prompt for scene 3 with epic serene lighting",
@@ -1681,7 +2996,7 @@ Trả về đối tượng JSON theo cấu trúc sau:
             timeRange: '00:00 - 00:10',
             characterName: 'Người dẫn chuyện',
             characterGender: 'Nam',
-            recommendedVoice: 'voice-74bb4b22-98a7-41a4',
+            recommendedVoice: 'Minh Hiếu',
             narration: `Bước vào câu chuyện "${topic}", nơi định mệnh đưa đẩy nhân vật đối diện biến cố không ai lường trước được.`,
             subtitle: `Khởi đầu: ${topic.slice(0, 35)}...`,
             visualPrompt: `Cinematic establishing shot about ${topic}, breathtaking composition, dynamic volumetric lighting, photorealistic 8k`,
@@ -1695,7 +3010,7 @@ Trả về đối tượng JSON theo cấu trúc sau:
             timeRange: '00:10 - 00:20',
             characterName: 'Nhân vật chính',
             characterGender: 'Nữ',
-            recommendedVoice: 'vi_female_kieunhi_mn',
+            recommendedVoice: 'Thùy Dung',
             narration: `Đối diện hiểm nguy trùng trùng, chỉ có bản lĩnh kiên định và trí tuệ mẫn tiệp mới giúp lật ngược thế cờ hiểm hóc.`,
             subtitle: 'Bản lĩnh sắt son giữa nghịch cảnh dữ dội',
             visualPrompt: `Dramatic emotional climax related to ${topic}, intense atmosphere, hyper-detailed, golden rim light, 8k render`,
@@ -1707,9 +3022,9 @@ Trả về đối tượng JSON theo cấu trúc sau:
             name: sc3Name,
             duration: 10,
             timeRange: '00:20 - 00:30',
-            characterName: 'Minh Hiếu (Đạo lý)',
+            characterName: 'Giảng Đạo (Đạo lý)',
             characterGender: 'Nam',
-            recommendedVoice: 'voice-ab888766-b59f-402b',
+            recommendedVoice: 'Giảng Đạo',
             narration: `Khép lại tất cả, hào quang lớn nhất của một đời người chính là giữ được sự lương thiện và an yên trong tâm hồn.`,
             subtitle: 'Tâm an giữa vạn biến cuộc đời',
             visualPrompt: `Inspiring epic sunrise, peaceful spiritual atmosphere, gentle breeze, breathtaking masterpiece landscape`,
@@ -2557,111 +3872,7 @@ app.post(
   }
 );
 
-// =========================================================================
-// EVERAI TTS API PROXY (Studio Giọng Nói & Virtual Buddhist Temple)
-// =========================================================================
-const DEFAULT_EVERAI_SERVER_KEY = 'JZoMqN64fgxOuVcxViFyLj6YinIsiVbc0';
-
-function extractEverAiKey(req: express.Request): string {
-  const authHeader = String(req.headers.authorization || '').trim();
-  if (authHeader.toLowerCase().startsWith('bearer ')) {
-    const candidate = authHeader.slice(7).trim();
-    if (candidate) return candidate;
-  }
-  const bodyKey = String(req.body?.apiKey || '').trim();
-  if (bodyKey) return bodyKey;
-  const queryKey = String(req.query?.apiKey || '').trim();
-  if (queryKey) return queryKey;
-  if (process.env.EVERAI_API_KEY && process.env.EVERAI_API_KEY.trim()) {
-    return process.env.EVERAI_API_KEY.trim();
-  }
-  return DEFAULT_EVERAI_SERVER_KEY;
-}
-
-// 1. POST /api/everai/tts - Submit TTS generation job
-app.post(['/api/everai/tts', '/minhhieu/api/everai/tts'], async (req, res) => {
-  try {
-    const key = extractEverAiKey(req);
-    const targetUrl = 'https://www.everai.vn/api/v1/tts';
-
-    const payload = {
-      response_type: req.body?.response_type || 'indirect',
-      callback_url: req.body?.callback_url || 'https://www.everai.vn/callback',
-      input_text: req.body?.input_text || '',
-      voice_code: req.body?.voice_code || 'voice-74bb4b22-98a7-41a4', // Default to Minh Hiếu
-      model_id: req.body?.model_id || 'everai-v1.6',
-      audio_type: req.body?.audio_type || 'mp3',
-      bitrate: req.body?.bitrate || 128,
-      speed_rate: Number((req.body?.speed_rate ?? 1.0).toFixed(1)),
-      pitch_rate: Number((req.body?.pitch_rate ?? 1.0).toFixed(1)),
-      volume: Math.round(req.body?.volume ?? 100),
-      generate_srt: !!req.body?.generate_srt,
-    };
-
-    if (!payload.input_text) {
-      return res.status(400).json({ status: 0, error_message: 'Thiếu nội dung văn bản input_text để chuyển giọng nói' });
-    }
-
-    const everaiRes = await fetch(targetUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${key}`,
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
-
-    const responseText = await everaiRes.text();
-    let data: any;
-    try {
-      data = JSON.parse(responseText);
-    } catch {
-      data = { status: 0, error_message: responseText.slice(0, 200) || `Lỗi máy chủ EverAI (${everaiRes.status})` };
-    }
-
-    return res.status(everaiRes.status).json(data);
-  } catch (err: any) {
-    console.error('EverAI TTS proxy error:', err?.message || err);
-    return res.status(500).json({
-      status: 0,
-      error_message: 'Lỗi kết nối máy chủ EverAI: ' + (err?.message || 'Không thể liên lạc với everai.vn'),
-    });
-  }
-});
-
-// 2. GET /api/everai/tts/:requestId - Poll TTS job progress
-app.get(['/api/everai/tts/:requestId', '/minhhieu/api/everai/tts/:requestId'], async (req, res) => {
-  try {
-    const key = extractEverAiKey(req);
-    const requestId = encodeURIComponent(req.params.requestId);
-    const targetUrl = `https://www.everai.vn/api/v1/tts/${requestId}`;
-
-    const everaiRes = await fetch(targetUrl, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${key}`,
-        Accept: 'application/json',
-      },
-    });
-
-    const responseText = await everaiRes.text();
-    let data: any;
-    try {
-      data = JSON.parse(responseText);
-    } catch {
-      data = { status: 0, error_message: responseText.slice(0, 200) || `Lỗi kiểm tra tiến độ EverAI (${everaiRes.status})` };
-    }
-
-    return res.status(everaiRes.status).json(data);
-  } catch (err: any) {
-    console.error('EverAI Poll proxy error:', err?.message || err);
-    return res.status(500).json({
-      status: 0,
-      error_message: 'Lỗi truy vấn trạng thái EverAI: ' + (err?.message || 'Không thể kiểm tra'),
-    });
-  }
-});
+// (Legacy duplicate EverAI block removed — unified Voice TTS proxy handles /api/tts/* & /api/everai/tts* above)
 
 // =========================================================================
 // HILLTOPADS PUBLISHER API PROXY & AD REVENUE ENGINE
@@ -4243,6 +5454,36 @@ app.delete(
   }
 );
 
+// POST /api/admin/accounts/:id/reset-password - Mở khóa hoặc đặt lại mật khẩu cho tài khoản Admin khác (Chỉ Admin)
+app.post(
+  ['/api/admin/accounts/:id/reset-password', '/minhhieu/api/admin/accounts/:id/reset-password'],
+  requireAdminAuth,
+  async (req, res) => {
+    try {
+      const adminUser = (req as any).adminUser as AdminPrincipal;
+      const targetId = parseInt(String(req.params.id || '0'), 10);
+      if (!targetId) {
+        return res.status(400).json({ success: false, message: 'ID tài khoản không hợp lệ.' });
+      }
+      const newPassword = req.body?.newPassword ? String(req.body.newPassword) : undefined;
+      const result = await adminResetOtherAdminPasswordInNeon({
+        actorUsername: adminUser.username,
+        targetId,
+        newPassword,
+      });
+      if (!result.success) {
+        return res.status(400).json(result);
+      }
+      return res.json(result);
+    } catch (err: any) {
+      return res.status(500).json({
+        success: false,
+        message: err?.message || 'Lỗi mở khóa hoặc đặt lại mật khẩu tài khoản Admin',
+      });
+    }
+  }
+);
+
 // POST /api/admin/auto-setup-db - Tự động tạo toàn bộ bảng dữ liệu & đồng bộ tất cả cài đặt trong 1-click ngay tại Cài Đặt (Chỉ Admin)
 app.post(
   ['/api/admin/auto-setup-db', '/minhhieu/api/admin/auto-setup-db'],
@@ -4318,7 +5559,7 @@ app.post(
           value: apiKeys,
           category: 'api',
           isPublic: false,
-          description: 'Cấu hình khóa API (EverAI, VidKraken, Gemini, Backend Proxy) dành riêng cho Admin',
+          description: 'Cấu hình khóa API (Giọng Nói AI, VidKraken, Gemini, Backend Proxy) dành riêng cho Admin',
           updatedBy: actor,
         });
       }
@@ -4789,6 +6030,8 @@ async function resolveTempleActorFromRequest(req: express.Request): Promise<{
   }
 
   let memberId: string | null = null;
+  let memberRole: string | null = null;
+  let memberUsername: string | null = null;
   const memberHeaderToken = String(req.headers['x-member-token'] || '').trim();
   const fallbackBearer =
     !adminUser && String(req.headers.authorization || '').toLowerCase().startsWith('bearer ')
@@ -4798,16 +6041,21 @@ async function resolveTempleActorFromRequest(req: express.Request): Promise<{
   if (memberToken) {
     try {
       const mem = await verifyTempleMemberToken(memberToken);
-      if (mem?.id) memberId = mem.id;
+      if (mem?.id) {
+        memberId = mem.id;
+        memberRole = mem.role || 'member';
+        memberUsername = mem.username || null;
+      }
     } catch {
       memberId = null;
     }
   }
 
+  const hasAdminPrivileges = Boolean(adminUser) || memberRole === 'admin';
   return {
     memberId,
-    isAdmin: Boolean(adminUser),
-    adminUsername: adminUser?.username || null,
+    isAdmin: hasAdminPrivileges,
+    adminUsername: adminUser?.username || (memberRole === 'admin' ? memberUsername : null),
   };
 }
 
@@ -4837,7 +6085,7 @@ app.post(
       });
       return res.json({ success: true, ...result });
     } catch (err: any) {
-      return res.json({
+      return res.status(400).json({
         success: false,
         error: err?.message || 'Lỗi đăng ký tài khoản thành viên',
       });
@@ -4859,7 +6107,7 @@ app.post(
       });
       return res.json({ success: true, ...result });
     } catch (err: any) {
-      return res.json({
+      return res.status(401).json({
         success: false,
         error: err?.message || 'Thông tin đăng nhập thành viên không chính xác',
       });

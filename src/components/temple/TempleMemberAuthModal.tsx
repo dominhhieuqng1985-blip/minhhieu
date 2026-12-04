@@ -6,6 +6,7 @@ import {
   LogOut,
   Save,
   Eye,
+  EyeOff,
   FileText,
   CheckCircle2,
   AlertCircle,
@@ -86,6 +87,10 @@ export const TempleMemberAuthModal: React.FC<TempleMemberAuthModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [successMsg, setSuccessMsg] = useState<string>('');
+  const [showLoginPass, setShowLoginPass] = useState<boolean>(false);
+  const [showRegPass, setShowRegPass] = useState<boolean>(false);
+  const [showResetPass, setShowResetPass] = useState<boolean>(false);
+  const [showEditPass, setShowEditPass] = useState<boolean>(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -485,14 +490,27 @@ export const TempleMemberAuthModal: React.FC<TempleMemberAuthModalProps> = ({
                   Quên mật khẩu?
                 </button>
               </div>
-              <input
-                type="password"
-                required
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="Nhập mật khẩu..."
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500"
-              />
+              <div className="relative">
+                <input
+                  type={showLoginPass ? 'text' : 'password'}
+                  required
+                  value={loginPassword}
+                  onChange={(e) => {
+                    setLoginPassword(e.target.value);
+                    if (errorMsg) setErrorMsg('');
+                  }}
+                  placeholder="Nhập mật khẩu..."
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-3.5 pr-10 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPass(!showLoginPass)}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300"
+                  title={showLoginPass ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                >
+                  {showLoginPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             <button
@@ -591,21 +609,31 @@ export const TempleMemberAuthModal: React.FC<TempleMemberAuthModalProps> = ({
                     <label className="text-xs font-semibold text-slate-300 block mb-1">
                       Mật khẩu mới: *
                     </label>
-                    <input
-                      type="password"
-                      required
-                      value={resetNewPassword}
-                      onChange={(e) => setResetNewPassword(e.target.value)}
-                      placeholder="Tối thiểu 4 ký tự"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 font-mono"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showResetPass ? 'text' : 'password'}
+                        required
+                        value={resetNewPassword}
+                        onChange={(e) => setResetNewPassword(e.target.value)}
+                        placeholder="Tối thiểu 4 ký tự"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-3 pr-9 py-2 text-xs text-white focus:outline-none focus:border-amber-500 font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowResetPass(!showResetPass)}
+                        className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-500 hover:text-slate-300"
+                        title={showResetPass ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      >
+                        {showResetPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-slate-300 block mb-1">
                       Xác nhận mật khẩu mới: *
                     </label>
                     <input
-                      type="password"
+                      type={showResetPass ? 'text' : 'password'}
                       required
                       value={resetConfirmPassword}
                       onChange={(e) => setResetConfirmPassword(e.target.value)}
@@ -670,13 +698,15 @@ export const TempleMemberAuthModal: React.FC<TempleMemberAuthModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs font-semibold text-amber-300 block mb-1">
-                  Tên đăng nhập (viết liền): *
+                  Tên đăng nhập (hoặc để trống nếu dùng SĐT):
                 </label>
                 <input
                   type="text"
-                  required
                   value={regUsername}
-                  onChange={(e) => setRegUsername(e.target.value)}
+                  onChange={(e) => {
+                    setRegUsername(e.target.value);
+                    if (errorMsg) setErrorMsg('');
+                  }}
                   placeholder="VD: nguyenvanbinh"
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-amber-500"
                 />
@@ -685,14 +715,27 @@ export const TempleMemberAuthModal: React.FC<TempleMemberAuthModalProps> = ({
                 <label className="text-xs font-semibold text-amber-300 block mb-1">
                   Mật khẩu (tối thiểu 4 ký tự): *
                 </label>
-                <input
-                  type="password"
-                  required
-                  value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
-                  placeholder="Nhập mật khẩu bảo mật..."
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
-                />
+                <div className="relative">
+                  <input
+                    type={showRegPass ? 'text' : 'password'}
+                    required
+                    value={regPassword}
+                    onChange={(e) => {
+                      setRegPassword(e.target.value);
+                      if (errorMsg) setErrorMsg('');
+                    }}
+                    placeholder="Nhập mật khẩu bảo mật..."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-3 pr-9 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRegPass(!showRegPass)}
+                    className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-500 hover:text-slate-300"
+                    title={showRegPass ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  >
+                    {showRegPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -835,13 +878,23 @@ export const TempleMemberAuthModal: React.FC<TempleMemberAuthModalProps> = ({
                 <label className="text-[11px] font-semibold text-slate-400 block mb-1">
                   Đổi mật khẩu mới (để trống nếu giữ nguyên):
                 </label>
-                <input
-                  type="password"
-                  value={editNewPassword}
-                  onChange={(e) => setEditNewPassword(e.target.value)}
-                  placeholder="Nhập mật khẩu mới nếu muốn thay đổi..."
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
-                />
+                <div className="relative">
+                  <input
+                    type={showEditPass ? 'text' : 'password'}
+                    value={editNewPassword}
+                    onChange={(e) => setEditNewPassword(e.target.value)}
+                    placeholder="Nhập mật khẩu mới nếu muốn thay đổi..."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-3 pr-9 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowEditPass(!showEditPass)}
+                    className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-500 hover:text-slate-300"
+                    title={showEditPass ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  >
+                    {showEditPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
               </div>
 
               <div className="flex items-center justify-between gap-2 pt-1">

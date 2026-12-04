@@ -39,6 +39,7 @@ import {
   EverAiVoice,
   EVERAI_VOICES,
   getAllEverAiVoices,
+  fetchStudioVoices,
   createEverAiTtsJob,
   pollEverAiTtsJob,
   getStoredEverAiKey,
@@ -95,9 +96,9 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
   const [storyStyle, setStoryStyle] = useState<string>('Review phim kịch tính & Triết lý');
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
 
-  // EverAI Voice Settings
+  // Giọng Nói AI Voice Settings
   const [availableVoices, setAvailableVoices] = useState<EverAiVoice[]>([]);
-  const [defaultVoiceId, setDefaultVoiceId] = useState<string>('voice-74bb4b22-98a7-41a4');
+  const [defaultVoiceId, setDefaultVoiceId] = useState<string>('Giảng Đạo');
   const [isVoiceSettingsOpen, setIsVoiceSettingsOpen] = useState<boolean>(false);
   const [genderFilter, setGenderFilter] = useState<'All' | 'Nam' | 'Nữ'>('All');
   const [isGeneratingAllAudio, setIsGeneratingAllAudio] = useState<boolean>(false);
@@ -124,8 +125,8 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
         timeRange: '00:00 - 00:10',
         characterName: 'Người dẫn chuyện',
         characterGender: 'Nam',
-        voiceId: 'voice-74bb4b22-98a7-41a4',
-        voiceName: 'Minh Hiếu - Đạo Lý & Review Phim',
+        voiceId: 'Minh Hiếu',
+        voiceName: 'Minh Hiếu (Truyền cảm)',
         narration:
           'Một cô gái hiện đại bất ngờ tỉnh giấc trong y phục cổ trang, giữa một ngôi làng cằn cỗi đang đứng trước bờ vực tuyệt vọng.',
         subtitle: 'Bất ngờ xuyên không về thời cổ đại xa xôi',
@@ -143,8 +144,8 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
         timeRange: '00:10 - 00:20',
         characterName: 'Nữ nhân vật chính',
         characterGender: 'Nữ',
-        voiceId: 'vi_female_kieunhi_mn',
-        voiceName: 'Kiều Nhi (Nữ Miền Nam)',
+        voiceId: 'Thùy Dung',
+        voiceName: 'Thùy Dung (Nữ Miền Nam)',
         narration:
           'Không đầu hàng số phận, cô áp dụng kiến thức thủy lợi hiện đại dẫn nước ngọt về đồng ruộng, đánh bại âm mưu của quan tham gian ác.',
         subtitle: 'Dùng trí tuệ hiện đại xoay chuyển cục diện',
@@ -160,10 +161,10 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
         name: 'Đỉnh điểm: Chân Lý Lòng Nhân Ái Vĩnh Cửu',
         duration: 10,
         timeRange: '00:20 - 00:30',
-        characterName: 'Minh Hiếu (Đạo lý)',
+        characterName: 'Giảng Đạo (Đạo lý)',
         characterGender: 'Nam',
-        voiceId: 'voice-ab888766-b59f-402b',
-        voiceName: 'Giảng Đạo Nhấn Nhá',
+        voiceId: 'Giảng Đạo',
+        voiceName: 'Giảng Đạo',
         narration:
           'Cánh đồng xanh mướt hồi sinh, muôn dân reo hò cúi đầu. Sức mạnh vĩ đại nhất không nằm ở phép thuật, mà ở lòng nhân ái vì nhân dân.',
         subtitle: 'Lòng nhân ái mang lại sự sống vĩnh hằng',
@@ -202,10 +203,14 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
   // Dynamic particle system for motion animation
   const particlesRef = useRef<Particle[]>([]);
 
-  // Initialize available EverAI voices on mount
+  // Initialize available Giọng Nói AI voices on mount
   useEffect(() => {
-    const voices = getAllEverAiVoices();
-    setAvailableVoices(voices);
+    setAvailableVoices(getAllEverAiVoices());
+    fetchStudioVoices()
+      .then((voices) => {
+        if (voices.length > 0) setAvailableVoices(voices);
+      })
+      .catch(() => {});
   }, [isVoiceSettingsOpen]);
 
   // Initialize 60 floating ambient particles for dynamic motion
@@ -683,8 +688,8 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
         timeRange: '00:00 - 00:10',
         characterName: 'Người dẫn chuyện',
         characterGender: 'Nam',
-        voiceId: 'voice-74bb4b22-98a7-41a4',
-        voiceName: 'Minh Hiếu - Đạo Lý & Review Phim',
+        voiceId: 'Minh Hiếu',
+        voiceName: 'Minh Hiếu (Truyền cảm)',
         narration: `Tỉnh giấc giữa chốn hoàng cung xa lạ, nhân vật chính phát hiện mình mang theo trọn vẹn kho tàng tri thức hiện đại.`,
         subtitle: `Xuyên không bỡ ngỡ giữa triều đình cổ xưa`,
         visualPrompt: `Young protagonist in exquisite ancient royal silk attire opening eyes in antique palace, cinematic rim lighting, 8k wallpaper`,
@@ -699,8 +704,8 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
         timeRange: '00:10 - 00:20',
         characterName: 'Nhân vật Nữ',
         characterGender: 'Nữ',
-        voiceId: 'vi_female_kieunhi_mn',
-        voiceName: 'Kiều Nhi (Nữ Miền Nam)',
+        voiceId: 'Thùy Dung',
+        voiceName: 'Thùy Dung (Nữ Miền Nam)',
         narration: `Trước sự ép bức của gian thần, nàng khéo léo dùng mưu lược kinh tế và kỹ thuật hiện đại phá tan mọi âm mưu hiểm ác.`,
         subtitle: `Trí tuệ phá vỡ gông cùm gian trá`,
         visualPrompt: `Intense ancient confrontation chamber, flickering torches, dramatic cinematic suspense, photorealistic, 8k render`,
@@ -713,10 +718,10 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
         name: 'Kết Thúc: Chân Lý Lòng Dân Là Gốc',
         duration: 10,
         timeRange: '00:20 - 00:30',
-        characterName: 'Minh Hiếu (Đạo lý)',
+        characterName: 'Giảng Đạo (Đạo lý)',
         characterGender: 'Nam',
-        voiceId: 'voice-ab888766-b59f-402b',
-        voiceName: 'Giảng Đạo Nhấn Nhá',
+        voiceId: 'Giảng Đạo',
+        voiceName: 'Giảng Đạo',
         narration: `Thiên hạ thái bình, bách tính no ấm. Quyền lực tối thượng không bằng một tấm lòng vì dân, vì nước.`,
         subtitle: `Lấy lòng dân làm gốc rễ thái bình`,
         visualPrompt: `Glorious ancient city under magnificent sunrise, peaceful atmosphere, vibrant historical Vietnam scenery, breathtaking`,
@@ -730,10 +735,10 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
         name: 'Mở Màn: Duyên Khởi & Soi Rọi Tâm Hồn',
         duration: 10,
         timeRange: '00:00 - 00:10',
-        characterName: 'Minh Hiếu (Thuyết pháp)',
+        characterName: 'Giảng Đạo (Thuyết pháp)',
         characterGender: 'Nam',
-        voiceId: 'voice-74bb4b22-98a7-41a4',
-        voiceName: 'Minh Hiếu - Đạo Lý & Review Phim',
+        voiceId: 'Giảng Đạo',
+        voiceName: 'Giảng Đạo',
         narration: `Cuộc đời như dòng nước trôi vô tận, người buông bỏ được phiền muộn mới thấu hiểu ý nghĩa an nhiên thực sự.`,
         subtitle: `Tĩnh lặng soi rọi cõi lòng sâu thẳm`,
         visualPrompt: `Ancient serene Buddhist temple in misty bamboo forest, golden Buddha statue with gentle incense smoke, majestic peaceful lighting`,
@@ -748,8 +753,8 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
         timeRange: '00:10 - 00:20',
         characterName: 'Nhân vật chiêm nghiệm',
         characterGender: 'Nữ',
-        voiceId: 'vi_female_kieunhi_mn',
-        voiceName: 'Kiều Nhi (Nữ Miền Nam)',
+        voiceId: 'Thùy Dung',
+        voiceName: 'Thùy Dung (Nữ Miền Nam)',
         narration: `Bão giông ập đến là phép thử của ý chí. Giữ vẹn chữ tâm trong sáng chính là ngọn đèn soi sáng bước đường đi.`,
         subtitle: 'Giữ tâm bất biến giữa dòng đời vạn biến',
         visualPrompt: `Monk walking steadily through mountain stormy winds, holding warm lantern, epic cinematic spiritual depth`,
@@ -762,10 +767,10 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
         name: 'Kết Thúc: Giác Ngộ Chân Lý & Tâm An Lạc',
         duration: 10,
         timeRange: '00:20 - 00:30',
-        characterName: 'Giảng đạo Uy Nghiêm',
+        characterName: 'Thiền Tâm Đức',
         characterGender: 'Nam',
-        voiceId: 'voice-0e62b161-5866-4e85',
-        voiceName: 'Giảng đạo Uy Nghiêm',
+        voiceId: 'Thiền Tâm Đức',
+        voiceName: 'Thiền Tâm Đức',
         narration: `Vạn sự tùy duyên, tâm an thì vạn sự an. Sống một đời thiện lương là phúc đức lớn nhất của kiếp nhân sinh.`,
         subtitle: 'Tâm an thì vạn sự đều an lành',
         visualPrompt: `Golden lotus blooming on tranquil lake, glowing Buddha aura, heavenly sunset sky, breathtaking spiritual art 8k`,
@@ -782,8 +787,8 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
         timeRange: '00:00 - 00:10',
         characterName: 'Người dẫn chuyện',
         characterGender: 'Nam',
-        voiceId: 'voice-74bb4b22-98a7-41a4',
-        voiceName: 'Minh Hiếu - Đạo Lý & Review Phim',
+        voiceId: 'Minh Hiếu',
+        voiceName: 'Minh Hiếu (Truyền cảm)',
         narration: `Bước vào câu chuyện "${inputTopic}", nơi những ngã rẽ cuộc đời bất ngờ đẩy nhân vật vào tình thế nan giải nhất.`,
         subtitle: `Khởi đầu kịch tính: ${inputTopic.slice(0, 30)}...`,
         visualPrompt: `Cinematic wide angle storytelling ambiance about ${inputTopic}, atmospheric lighting, photorealistic masterpiece`,
@@ -798,8 +803,8 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
         timeRange: '00:10 - 00:20',
         characterName: 'Nhân vật cao trào',
         characterGender: 'Nam',
-        voiceId: 'voice-f9ae90f1-12e4-470d',
-        voiceName: 'Nhân vật nam Kịch tính',
+        voiceId: 'Thiện Minh',
+        voiceName: 'Thiện Minh',
         narration: `Khi mọi hy vọng dường như vụt tắt, bản lĩnh không đầu hàng đã thắp lên ngọn lửa hy vọng lật ngược tình thế ngoạn mục.`,
         subtitle: 'Bản lĩnh kiên cường vượt qua nghịch cảnh',
         visualPrompt: `High contrast dramatic cinematic scene with intense shadows and lighting, ${inputTopic}, dynamic emotion 8k`,
@@ -812,10 +817,10 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
         name: 'Kết Thúc: Đúc Kết Bài Học & Chân Lý Sâu Sắc',
         duration: 10,
         timeRange: '00:20 - 00:30',
-        characterName: 'Minh Hiếu (Đạo lý)',
+        characterName: 'Giảng Đạo (Đạo lý)',
         characterGender: 'Nam',
-        voiceId: 'voice-ab888766-b59f-402b',
-        voiceName: 'Giảng Đạo Nhấn Nhá',
+        voiceId: 'Giảng Đạo',
+        voiceName: 'Giảng Đạo',
         narration: `Thành công lớn nhất không phải là thắng người khác, mà là chiến thắng chính những nỗi sợ bên trong tâm trí mình.`,
         subtitle: 'Chiến thắng vĩ đại nhất là chiến thắng chính mình',
         visualPrompt: `Inspirational cinematic conclusion sunset landscape, ray of hope, peaceful profound mood, 8k resolution`,
@@ -899,17 +904,17 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
             characterName: sc.characterName || (idx === 1 ? 'Nhân vật Nữ' : 'Minh Hiếu'),
             characterGender: sc.characterGender || (idx === 1 ? 'Nữ' : 'Nam'),
             voiceId:
-              sc.recommendedVoice?.includes('kieunhi')
-                ? 'vi_female_kieunhi_mn'
-                : sc.recommendedVoice?.includes('f9ae')
-                ? 'voice-f9ae90f1-12e4-470d'
+              sc.recommendedVoice?.includes('Thùy Dung') || sc.recommendedVoice?.includes('kieunhi')
+                ? 'Thùy Dung'
+                : sc.recommendedVoice?.includes('Thiện Minh') || sc.recommendedVoice?.includes('f9ae')
+                ? 'Thiện Minh'
                 : idx === 1
-                ? 'vi_female_kieunhi_mn'
-                : 'voice-74bb4b22-98a7-41a4',
+                ? 'Thùy Dung'
+                : 'Giảng Đạo',
             voiceName:
               idx === 1
-                ? 'Kiều Nhi (Nữ Miền Nam)'
-                : 'Minh Hiếu - Đạo Lý & Review Phim',
+                ? 'Thùy Dung (Nữ truyền cảm)'
+                : 'Giảng Đạo - Giọng Nói AI',
             narration: sc.narration || '',
             subtitle: sc.subtitle || '',
             visualPrompt: sc.visualPrompt || topic,
@@ -1042,12 +1047,12 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
     }
   };
 
-  // Generate EverAI Voice for a single scene
+  // Generate Giọng Nói AI Voice for a single scene
   const handleGenerateSceneVoice = async (sceneIndex: number) => {
     const scene = scriptData.scenes[sceneIndex];
     if (!scene || !scene.narration) return;
 
-    onShowToast(`🎙️ Đang kết nối EverAI tạo giọng đọc cho Cảnh ${sceneIndex + 1}...`);
+    onShowToast(`🎙️ Đang kết nối Giọng Nói AI tạo giọng đọc cho Cảnh ${sceneIndex + 1}...`);
     setScriptData((prev) => {
       const updated = [...prev.scenes];
       updated[sceneIndex] = { ...updated[sceneIndex], isGeneratingAudio: true, audioProgress: 15 };
@@ -1058,14 +1063,14 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
       const job = await createEverAiTtsJob({
         inputText: scene.narration,
         voiceCode: scene.voiceId,
-        modelId: 'everai-v1.6',
+        modelId: 'voice-v2-hd',
         audioType: 'mp3',
         speedRate: 1.0,
       });
 
       let completed = false;
       let attempts = 0;
-      while (!completed && attempts < 25) {
+      while (!completed && attempts < 45) {
         attempts++;
         await new Promise((r) => setTimeout(r, 2000));
         const status = await pollEverAiTtsJob(job.requestId);
@@ -1074,7 +1079,7 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
           const updated = [...prev.scenes];
           updated[sceneIndex] = {
             ...updated[sceneIndex],
-            audioProgress: Math.min(95, status.progress || attempts * 10),
+            audioProgress: Math.min(95, status.progress || attempts * 4),
           };
           return { ...prev, scenes: updated };
         });
@@ -1091,12 +1096,18 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
             };
             return { ...prev, scenes: updated };
           });
-          onShowToast(`🎉 Đã tạo thành công giọng đọc EverAI cho Cảnh ${sceneIndex + 1}!`);
+          onShowToast(`🎉 Đã tạo thành công giọng đọc AI cho Cảnh ${sceneIndex + 1}!`);
           break;
         }
+        if (status.status === 'FAILURE' || status.status === 'failed') {
+          throw new Error(status.errorMessage || 'Tạo giọng đọc thất bại.');
+        }
+      }
+      if (!completed) {
+        throw new Error('Quá thời gian chờ tổng hợp âm thanh.');
       }
     } catch (err: any) {
-      console.warn('EverAI voice generation error:', err);
+      console.warn('Giọng Nói AI generation error:', err);
       setScriptData((prev) => {
         const updated = [...prev.scenes];
         updated[sceneIndex] = { ...updated[sceneIndex], isGeneratingAudio: false };
@@ -1104,23 +1115,23 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
       });
       onShowToast(
         err.message?.includes('405')
-          ? '⚠️ EverAI yêu cầu Backend Proxy hoặc dùng Giọng Đọc Trình Duyệt Web Speech.'
-          : `⚠️ Lỗi tạo giọng EverAI: ${err.message || 'Không thể tạo âm thanh'}`
+          ? '⚠️ Cần Backend Proxy hoặc dùng Giọng Đọc Trình Duyệt Web Speech.'
+          : `⚠️ Lỗi tạo giọng AI: ${err.message || 'Không thể tạo âm thanh'}`
       );
     }
   };
 
-  // Generate EverAI Voice for ALL 3 Scenes
+  // Generate Giọng Nói AI Voice for ALL 3 Scenes
   const handleGenerateAllVoices = async () => {
     setIsGeneratingAllAudio(true);
-    onShowToast('🎙️ Bắt đầu tạo giọng đọc EverAI cho cả 3 cảnh (30s)...');
+    onShowToast('🎙️ Bắt đầu tạo giọng đọc AI cho cả 3 cảnh (30s)...');
 
     for (let i = 0; i < scriptData.scenes.length; i++) {
       await handleGenerateSceneVoice(i);
     }
 
     setIsGeneratingAllAudio(false);
-    onShowToast('✨ Đã hoàn tất đồng bộ giọng đọc EverAI cho cả 3 cảnh!');
+    onShowToast('✨ Đã hoàn tất đồng bộ giọng đọc AI cho cả 3 cảnh!');
   };
 
   // Preview voice sample
@@ -1144,64 +1155,64 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
     setScriptData((prev) => {
       const updated = [...prev.scenes];
       if (preset === 'minhhieu') {
-        updated[0].voiceId = 'voice-74bb4b22-98a7-41a4';
-        updated[0].voiceName = 'Minh Hiếu - Đạo Lý & Review Phim';
-        updated[0].characterName = 'Minh Hiếu';
+        updated[0].voiceId = 'Giảng Đạo';
+        updated[0].voiceName = 'Giảng Đạo';
+        updated[0].characterName = 'Giảng Đạo';
         updated[0].characterGender = 'Nam';
 
-        updated[1].voiceId = 'voice-74bb4b22-98a7-41a4';
-        updated[1].voiceName = 'Minh Hiếu - Đạo Lý & Review Phim';
+        updated[1].voiceId = 'Minh Hiếu';
+        updated[1].voiceName = 'Minh Hiếu';
         updated[1].characterName = 'Minh Hiếu';
         updated[1].characterGender = 'Nam';
 
-        updated[2].voiceId = 'voice-ab888766-b59f-402b';
-        updated[2].voiceName = 'Giảng Đạo Nhấn Nhá';
-        updated[2].characterName = 'Minh Hiếu (Đạo lý)';
+        updated[2].voiceId = 'Giảng Đạo';
+        updated[2].voiceName = 'Giảng Đạo';
+        updated[2].characterName = 'Giảng Đạo (Đạo lý)';
         updated[2].characterGender = 'Nam';
       } else if (preset === 'dialogue-mn-mb') {
         // Multi-role dialogue: Cảnh 1 Nam dẫn chuyện, Cảnh 2 Nữ chính, Cảnh 3 Nam đạo lý
-        updated[0].voiceId = 'voice-74bb4b22-98a7-41a4';
-        updated[0].voiceName = 'Minh Hiếu - Đạo Lý & Review Phim';
+        updated[0].voiceId = 'Minh Hiếu';
+        updated[0].voiceName = 'Minh Hiếu';
         updated[0].characterName = 'Người dẫn chuyện (Nam)';
         updated[0].characterGender = 'Nam';
 
-        updated[1].voiceId = 'vi_female_kieunhi_mn';
-        updated[1].voiceName = 'Kiều Nhi (Nữ Miền Nam)';
+        updated[1].voiceId = 'Thùy Dung';
+        updated[1].voiceName = 'Thùy Dung (Nữ Miền Nam)';
         updated[1].characterName = 'Nữ nhân vật chính';
         updated[1].characterGender = 'Nữ';
 
-        updated[2].voiceId = 'vi_male_lehoang_mb';
-        updated[2].voiceName = 'Lê Hoàng (Nam Miền Bắc)';
+        updated[2].voiceId = 'Giảng Đạo';
+        updated[2].voiceName = 'Giảng Đạo';
         updated[2].characterName = 'Đúc kết đạo lý';
         updated[2].characterGender = 'Nam';
       } else if (preset === 'kieunhi') {
-        updated[0].voiceId = 'vi_female_kieunhi_mn';
-        updated[0].voiceName = 'Kiều Nhi (Nữ Miền Nam)';
-        updated[0].characterName = 'Kiều Nhi';
+        updated[0].voiceId = 'Thùy Dung';
+        updated[0].voiceName = 'Thùy Dung (Nữ Miền Nam)';
+        updated[0].characterName = 'Thùy Dung';
         updated[0].characterGender = 'Nữ';
 
-        updated[1].voiceId = 'vi_female_kieunhi_mn';
-        updated[1].voiceName = 'Kiều Nhi (Nữ Miền Nam)';
-        updated[1].characterName = 'Kiều Nhi';
+        updated[1].voiceId = 'Thùy Dung';
+        updated[1].voiceName = 'Thùy Dung (Nữ Miền Nam)';
+        updated[1].characterName = 'Thùy Dung';
         updated[1].characterGender = 'Nữ';
 
-        updated[2].voiceId = 'vi_female_kieunhi_mn';
-        updated[2].voiceName = 'Kiều Nhi (Nữ Miền Nam)';
-        updated[2].characterName = 'Kiều Nhi';
+        updated[2].voiceId = 'Thùy Dung';
+        updated[2].voiceName = 'Thùy Dung (Nữ Miền Nam)';
+        updated[2].characterName = 'Thùy Dung';
         updated[2].characterGender = 'Nữ';
       } else if (preset === 'dramatic-male') {
-        updated[0].voiceId = 'voice-f9ae90f1-12e4-470d';
-        updated[0].voiceName = 'Nhân vật nam Kịch tính';
+        updated[0].voiceId = 'Thiện Minh';
+        updated[0].voiceName = 'Thiện Minh';
         updated[0].characterName = 'Nam kịch tính';
         updated[0].characterGender = 'Nam';
 
-        updated[1].voiceId = 'voice-f9ae90f1-12e4-470d';
-        updated[1].voiceName = 'Nhân vật nam Kịch tính';
+        updated[1].voiceId = 'Thiện Minh';
+        updated[1].voiceName = 'Thiện Minh';
         updated[1].characterName = 'Nam kịch tính';
         updated[1].characterGender = 'Nam';
 
-        updated[2].voiceId = 'voice-ab888766-b59f-402b';
-        updated[2].voiceName = 'Giảng Đạo Nhấn Nhá';
+        updated[2].voiceId = 'Giảng Đạo';
+        updated[2].voiceName = 'Giảng Đạo';
         updated[2].characterName = 'Đạo lý kết';
         updated[2].characterGender = 'Nam';
       }
@@ -1295,7 +1306,7 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-xl font-bold text-white tracking-tight">
-                  AI Video Studio 30s (Video Động + Lồng Tiếng EverAI Đa Vai)
+                  AI Video Studio 30s (Video Động + Lồng Tiếng Giọng Nói AI Đa Vai)
                 </h2>
                 <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
                   Chuẩn 9:16 &amp; 16:9
@@ -1306,7 +1317,7 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
                 </span>
               </div>
               <p className="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                Tự động viết kịch bản 3 cảnh x 10s theo cốt truyện của bạn, kết nối kho giọng đọc <strong>EverAI (Nam / Nữ / Minh Hiếu)</strong> cho từng nhân vật, tạo hiệu ứng chuyển động camera 2.5D, phụ đề động nhảy chữ TikTok và xuất video 30s mượt mà.
+                Tự động viết kịch bản 3 cảnh x 10s theo cốt truyện của bạn, kết nối kho giọng đọc <strong>Giọng Nói AI (Giảng Đạo / Minh Hiếu / Thùy Dung)</strong> cho từng nhân vật, tạo hiệu ứng chuyển động camera 2.5D, phụ đề động nhảy chữ TikTok và xuất video 30s mượt mà.
               </p>
             </div>
           </div>
@@ -1318,7 +1329,7 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
               className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 font-bold border border-amber-500/30 flex items-center gap-2 transition-all shadow-md"
             >
               <Settings className="w-4 h-4 text-amber-400" />
-              <span>Cài Đặt Giọng EverAI &amp; Nhân Vật</span>
+              <span>Cài Đặt Giọng AI &amp; Nhân Vật</span>
             </button>
             <button
               onClick={handleGenerateAllVoices}
@@ -1333,7 +1344,7 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
               ) : (
                 <>
                   <Mic className="w-4 h-4" />
-                  <span>Tạo Giọng EverAI Cả 3 Cảnh</span>
+                  <span>Tạo Giọng Đọc AI Cả 3 Cảnh</span>
                 </>
               )}
             </button>
@@ -1642,7 +1653,7 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
           <div className="flex items-center justify-between pb-2">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <Layers className="w-4 h-4 text-amber-400" />
-              Chi Tiết 3 Phân Cảnh &amp; Giọng Lồng Tiếng EverAI
+              Chi Tiết 3 Phân Cảnh &amp; Giọng Lồng Tiếng AI
             </h3>
             <span className="text-xs text-slate-400">3 Cảnh x 10 Giây = 30s Ghép Lại</span>
           </div>
@@ -1807,7 +1818,7 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
                         {scene.audioUrl ? (
                           <span className="text-emerald-400 font-semibold flex items-center gap-1">
                             <CheckCircle2 className="w-3 h-3" />
-                            Đã có audio EverAI
+                            Đã có audio AI
                           </span>
                         ) : scene.isGeneratingAudio ? (
                           <span className="text-amber-400 font-mono animate-pulse flex items-center gap-1">
@@ -1819,7 +1830,7 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
                             onClick={() => handleGenerateSceneVoice(idx)}
                             className="text-indigo-400 hover:text-indigo-300 underline font-medium"
                           >
-                            Tạo giọng EverAI
+                            Tạo giọng AI
                           </button>
                         )}
                       </div>
@@ -1863,7 +1874,7 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
         </div>
       </div>
 
-      {/* Voice Settings Modal: Cài đặt giọng lồng tiếng EverAI & Nhân vật */}
+      {/* Voice Settings Modal: Cài đặt giọng lồng tiếng AI & Nhân vật */}
       {isVoiceSettingsOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
@@ -1875,10 +1886,10 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-white">
-                    Cài Đặt Giọng Lồng Tiếng EverAI &amp; Nhân Vật
+                    Cài Đặt Giọng Lồng Tiếng AI &amp; Nhân Vật
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Phân vai và chọn giọng lồng tiếng Nam, Nữ, Minh Hiếu cho video 30s
+                    Phân vai và chọn giọng lồng tiếng Nam, Nữ, Giảng Đạo cho video 30s
                   </p>
                 </div>
               </div>
@@ -2018,7 +2029,7 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
               <div className="space-y-2 pt-2 border-t border-slate-800">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-300">
-                    Thư viện giọng đọc EverAI ({availableVoices.length} giọng):
+                    Thư viện giọng đọc Giọng Nói AI ({availableVoices.length} giọng):
                   </label>
                   <div className="flex items-center gap-1 text-[11px]">
                     <button
@@ -2111,7 +2122,7 @@ export const AIVideoScriptStudio: React.FC<AIVideoScriptStudioProps> = ({ onShow
                 className="px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-2 shadow-lg"
               >
                 <Sparkles className="w-4 h-4" />
-                <span>Áp Dụng &amp; Tạo Giọng EverAI Cả 3 Cảnh</span>
+                <span>Áp Dụng &amp; Tạo Giọng AI Cả 3 Cảnh</span>
               </button>
 
               <button

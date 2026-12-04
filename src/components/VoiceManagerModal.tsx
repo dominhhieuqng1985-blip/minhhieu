@@ -103,18 +103,18 @@ export const VoiceManagerModal: React.FC<VoiceManagerModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Fill sample voice requested by user: voice-ab888766-b59f-402b (Minh Hiếu Lễ Chùa)
+  // Fill sample voice: Giảng Đạo (Lễ Chùa & Thuyết Pháp)
   const handleLoadSampleVoice = () => {
-    setVoiceId('voice-ab888766-b59f-402b');
-    setVoiceName('Minh Hiếu Lễ Chùa');
+    setVoiceId('Giảng Đạo');
+    setVoiceName('Giảng Đạo (Lễ Chùa & Đạo Lý)');
     setRegion('Lễ Chùa & Giảng Đạo');
     setGender('Nam');
     setCountry('Việt Nam');
     setDescription(
-      'Giọng đọc Minh Hiếu Lễ Chùa ấm áp, trang nghiêm dùng cho Chú Tiểu, giảng đạo, tụng kinh và văn khấn'
+      'Giọng đọc Giảng Đạo ấm áp, trang nghiêm dùng cho Chú Tiểu, giảng đạo, tụng kinh và văn khấn'
     );
     setEditingId(null);
-    onShowToast('Đã nạp mẫu giọng Minh Hiếu Lễ Chùa (voice-ab888766-b59f-402b)!');
+    onShowToast('Đã nạp mẫu giọng Giảng Đạo!');
   };
 
   // Reset Form
@@ -149,7 +149,7 @@ export const VoiceManagerModal: React.FC<VoiceManagerModalProps> = ({
     const cleanName = voiceName.trim();
 
     if (!cleanId) {
-      onShowToast('⚠️ Vui lòng nhập Mã ID Giọng Nói (ví dụ: voice-74bb4b22-98a7-41a4)');
+      onShowToast('⚠️ Vui lòng nhập Tên / Mã Giọng Nói (ví dụ: Giảng Đạo hoặc Minh Hiếu)');
       return;
     }
     if (!cleanName) {
@@ -201,7 +201,7 @@ export const VoiceManagerModal: React.FC<VoiceManagerModalProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Thêm giọng nói EverAI theo ID (ví dụ: <code className="text-amber-300 font-mono">voice-74bb4b22-98a7-41a4</code>), vùng miền, nam/nữ, quốc gia và lưu lại vĩnh viễn.
+                Thêm giọng nói Giọng Nói AI theo tên giọng (ví dụ: <code className="text-amber-300 font-mono">Giảng Đạo</code>, <code className="text-amber-300 font-mono">Minh Hiếu</code>), vùng miền, nam/nữ và lưu vĩnh viễn.
               </p>
             </div>
           </div>
@@ -220,7 +220,7 @@ export const VoiceManagerModal: React.FC<VoiceManagerModalProps> = ({
             <div className="flex items-start gap-2.5 text-xs text-indigo-200">
               <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold text-amber-300">Cách cài đặt giọng mới:</span> Điền mã <code className="bg-slate-950/80 px-1.5 py-0.5 rounded text-indigo-300 font-mono">voice-xxxx</code>, tên giọng, vùng miền, giới tính nam/nữ và quốc gia. Dữ liệu được lưu vĩnh viễn trong trình duyệt.
+                <span className="font-bold text-amber-300">Cách cài đặt giọng mới:</span> Điền đúng tên giọng từ Giọng Nói AI (ví dụ <code className="bg-slate-950/80 px-1.5 py-0.5 rounded text-indigo-300 font-mono">Giảng Đạo</code>), tên hiển thị, vùng miền, giới tính nam/nữ và quốc gia.
               </div>
             </div>
             <button
@@ -229,7 +229,7 @@ export const VoiceManagerModal: React.FC<VoiceManagerModalProps> = ({
               className="shrink-0 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-md shadow-indigo-600/30"
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>Nạp mẫu voice-74bb4b22-98a7-41a4</span>
+              <span>Nạp mẫu Giảng Đạo</span>
             </button>
           </div>
 
@@ -266,12 +266,12 @@ export const VoiceManagerModal: React.FC<VoiceManagerModalProps> = ({
                   type="text"
                   value={voiceId}
                   onChange={(e) => setVoiceId(e.target.value)}
-                  placeholder="Ví dụ: voice-74bb4b22-98a7-41a4"
+                  placeholder="Ví dụ: Giảng Đạo"
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 font-mono focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                   required
                 />
                 <p className="text-[11px] text-slate-400">
-                  Mã định danh ID dùng để gọi API tổng hợp giọng đọc EverAI.
+                  Tên / mã giọng dùng để gọi API tổng hợp giọng đọc Giọng Nói AI.
                 </p>
               </div>
 
@@ -435,7 +435,7 @@ export const VoiceManagerModal: React.FC<VoiceManagerModalProps> = ({
             <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-t border-amber-500/20 text-slate-200">
               <div className="flex items-center gap-1.5 text-emerald-400 font-semibold">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Giọng <code className="text-emerald-300 font-mono">voice-74bb4b22-98a7-41a4 (Minh Hiếu)</code> đã được đưa thẳng vào mã nguồn hệ thống để luôn có trên GitHub Pages!</span>
+                <span>Giọng <code className="text-emerald-300 font-mono">Giảng Đạo</code> &amp; <code className="text-emerald-300 font-mono">Minh Hiếu</code> đã được đồng bộ từ API Giọng Nói AI!</span>
               </div>
             </div>
           </div>
@@ -529,7 +529,7 @@ export const VoiceManagerModal: React.FC<VoiceManagerModalProps> = ({
                   Bạn chưa lưu giọng đọc tùy chỉnh nào
                 </p>
                 <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  Hãy điền mã ID giọng (như <code className="text-amber-300 font-mono">voice-74bb4b22-98a7-41a4</code>) vào form bên trên để thêm và lưu lại vĩnh viễn.
+                  Hãy điền tên giọng (như <code className="text-amber-300 font-mono">Giảng Đạo</code>) vào form bên trên để thêm và lưu lại vĩnh viễn.
                 </p>
                 <button
                   type="button"

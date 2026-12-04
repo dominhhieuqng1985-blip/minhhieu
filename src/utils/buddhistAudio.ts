@@ -155,12 +155,12 @@ class BuddhistAudioEngine {
 
 export const buddhistAudio = new BuddhistAudioEngine();
 
-export const MINH_HIEU_DHARMA_VOICE_ID = 'voice-ab888766-b59f-402b';
+export const MINH_HIEU_DHARMA_VOICE_ID = 'Giảng Đạo';
 
 let activeStudioAudioEl: HTMLAudioElement | null = null;
 let activeStudioSessionId = 0;
 const studioAudioMemoryCache = new Map<string, string>();
-const CACHE_STORAGE_KEY = 'casttube_temple_tts_cache_v2';
+const CACHE_STORAGE_KEY = 'casttube_temple_tts_cache_v3';
 
 function getCachedStudioAudioUrl(cacheKey: string): string | null {
   if (studioAudioMemoryCache.has(cacheKey)) {
@@ -201,12 +201,12 @@ function sanitizeVietnameseSpeechText(text: string): string {
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}]/gu, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 2400);
+    .slice(0, 9500);
 }
 
 /**
- * Synthesize Buddhist preaching / Sutra / Chú Tiểu / Memorial speech directly via EverAI API
- * Defaulting strictly to Minh Hiếu Lễ Chùa (voice-ab888766-b59f-402b)
+ * Synthesize Buddhist preaching / Sutra / Chú Tiểu / Memorial / Article speech directly via Voice API
+ * Defaulting to "Giảng Đạo" voice.
  */
 export async function synthesizeWithMinhHieuVoice(
   text: string,
@@ -221,7 +221,8 @@ export async function synthesizeWithMinhHieuVoice(
   }
 
   const candidateId = (customVoiceId || MINH_HIEU_DHARMA_VOICE_ID).trim();
-  const targetVoiceId = candidateId.startsWith('voice-') ? candidateId : MINH_HIEU_DHARMA_VOICE_ID;
+  const targetVoiceId =
+    !candidateId || candidateId.startsWith('voice-') ? MINH_HIEU_DHARMA_VOICE_ID : candidateId;
   const normalizedSpeed = Number(speedRate.toFixed(1));
   const cacheKey = `${targetVoiceId}::${normalizedSpeed}::${cleanText}`;
   const cachedUrl = getCachedStudioAudioUrl(cacheKey);
@@ -236,7 +237,6 @@ export async function synthesizeWithMinhHieuVoice(
   const result = await createEverAiTtsJob({
     inputText: cleanText,
     voiceCode: targetVoiceId,
-    modelId: 'everai-v1.6',
     speedRate: normalizedSpeed,
     pitchRate: 1.0,
     volume: 100,
@@ -248,24 +248,27 @@ export async function synthesizeWithMinhHieuVoice(
   onProgress?.(55, 'Đang tải...');
 
   const startTime = Date.now();
-  while (Date.now() - startTime < 38000) {
-    await new Promise((r) => setTimeout(r, 1000));
+  while (Date.now() - startTime < 120000) {
+    await new Promise((r) => setTimeout(r, 1500));
     const poll = await pollEverAiTtsJob(result.requestId, key);
     if (poll.isDone && poll.audioLink) {
       setCachedStudioAudioUrl(cacheKey, poll.audioLink);
       onProgress?.(100, 'Đã sẵn sàng');
       return poll.audioLink;
     }
+    if (poll.status === 'FAILURE' || poll.status === 'failed' || poll.status === 'error') {
+      throw new Error(poll.errorMessage || 'Máy chủ Giọng Nói AI không xử lý được đoạn văn bản này');
+    }
     if (poll.progress) {
-      onProgress?.(Math.min(95, 55 + Math.floor(poll.progress * 0.4)), 'Đang tải...');
+      onProgress?.(Math.min(95, 55 + Math.floor(poll.progress * 0.4)), 'Đang tổng hợp...');
     }
   }
 
-  throw new Error('Hết thời gian chờ kết nối giọng đọc API');
+  throw new Error('Hết thời gian chờ kết nối Giọng Nói AI');
 }
 
 /**
- * Play any text in the Temple or 3D Memorial Park strictly via API Voice (voice-ab888766-b59f-402b).
+ * Play any text in the Temple or 3D Memorial Park strictly via Giọng Nói AI ("Giảng Đạo").
  * Zero browser / non-API speech fallback.
  */
 export async function speakViaStudioVoiceApi(
@@ -323,12 +326,12 @@ export async function speakViaStudioVoiceApi(
       if (activeStudioAudioEl === audio) {
         activeStudioAudioEl = null;
       }
-      // If cached MP3 link expired on EverAI CDN, clear cache entry and report error cleanly
+      // If cached MP3 stream fails, clear cache entry and report error cleanly
       const cleanText = sanitizeVietnameseSpeechText(text);
       const cacheKey = `${targetVoice}::${Number(targetSpeed.toFixed(1))}::${cleanText}`;
       studioAudioMemoryCache.delete(cacheKey);
       if (mySession === activeStudioSessionId) {
-        options?.onError?.('Liên kết âm thanh hết hạn, vui lòng nhấn Nghe lại');
+        options?.onError?.('Không thể phát âm thanh Giọng Nói AI, vui lòng nhấn Nghe lại');
       }
     };
 

@@ -301,7 +301,10 @@ export const ChannelSettingsModal: React.FC<ChannelSettingsModalProps> = ({
       };
       setStorageForm(nextStorage);
       const res = await saveAdminSettingsToNeon({
-        apiKeys: apiKeysForm,
+        apiKeys: {
+          ...apiKeysForm,
+          gnaiApiKey: apiKeysForm.everaiApiKey,
+        },
         storagePreferences: nextStorage,
       });
       if (res.success) {
@@ -643,13 +646,19 @@ export const ChannelSettingsModal: React.FC<ChannelSettingsModalProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                      EverAI TTS API Key (Giọng Đọc AI):
+                      Giọng Nói AI API Key (gnai_...):
                     </label>
                     <input
                       type={showApiSecrets ? 'text' : 'password'}
                       value={apiKeysForm.everaiApiKey}
-                      onChange={(e) => setApiKeysForm({ ...apiKeysForm, everaiApiKey: e.target.value })}
-                      placeholder="Nhập EverAI API Key..."
+                      onChange={(e) =>
+                        setApiKeysForm({
+                          ...apiKeysForm,
+                          gnaiApiKey: e.target.value,
+                          everaiApiKey: e.target.value,
+                        })
+                      }
+                      placeholder="gnai_... (voice.vemaybaynhauyen.com)"
                       className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-amber-300 font-mono focus:outline-none focus:border-amber-500"
                     />
                   </div>

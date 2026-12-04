@@ -260,6 +260,23 @@ export const Header: React.FC<HeaderProps> = ({
             </span>
           </button>
 
+          {/* DỰNG VIDEO 9:16 TỪ BÀI BÁO (SHORTS / TIKTOK / REELS) */}
+          <button
+            onClick={() => onNavigate('article-video')}
+            className={`transition-all whitespace-nowrap py-1.5 px-3 rounded-xl flex items-center gap-2 ${
+              activeSection === 'article-video'
+                ? 'text-white font-bold bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 shadow-md shadow-red-600/30'
+                : 'text-red-300 hover:text-white hover:bg-slate-900 border border-red-500/40'
+            }`}
+            title="Dựng video ngắn 9:16 từ link bài báo chuẩn TikTok, YouTube Shorts, Reels với 6 loại đồ họa & giọng đọc Studio"
+          >
+            <Video className="w-3.5 h-3.5 text-red-400" />
+            <span>Dựng Video 9:16</span>
+            <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-gradient-to-r from-red-500 to-amber-500 text-white font-black uppercase shadow-sm">
+              Báo &amp; AI
+            </span>
+          </button>
+
           <button
             onClick={() => onNavigate('downloader')}
             className={`transition-all whitespace-nowrap py-1.5 px-3 rounded-xl flex items-center gap-2 ${

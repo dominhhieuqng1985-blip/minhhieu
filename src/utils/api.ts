@@ -13,17 +13,51 @@ export const STORAGE_KEY_API_URL = 'casttube_custom_backend_url';
 const DEFAULT_PRODUCTION_RENDER_URL = 'https://minhhieu.onrender.com';
 
 /**
+ * Check if running on a static host without an active Node.js server
+ */
+export const isStaticHost: boolean =
+  typeof window !== 'undefined' &&
+  (window.location.protocol === 'file:' ||
+    /(\.github\.io|\.pages\.dev|\.netlify\.app|\.vercel\.app)$/i.test(window.location.hostname));
+
+/**
+ * Whether current origin runs its own Express /api server (localhost, Cloud Run *.run.app, custom full-stack domain)
+ */
+export function isLocalFullStackOrigin(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (isStaticHost) return false;
+  const host = window.location.hostname.toLowerCase();
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.endsWith('.run.app') ||
+    host.endsWith('.aistudio.google.com')
+  );
+}
+
+/**
  * Get configured custom backend URL if user deployed server.ts to Render, Railway, etc.
+ * On full-stack dev/preview origins (localhost / Cloud Run), always prefer same-origin /api/
+ * so hydrated DB preferences from production don't hijack local/preview API requests.
  */
 export function getCustomBackendUrl(): string | null {
   if (typeof window === 'undefined') return null;
+  if (isLocalFullStackOrigin()) {
+    return null;
+  }
   const stored = localStorage.getItem(STORAGE_KEY_API_URL);
   if (stored && stored.trim()) {
-    return stored.trim().replace(/\/$/, '');
+    const cleaned = stored.trim().replace(/\/$/, '');
+    if (cleaned !== window.location.origin) {
+      return cleaned;
+    }
   }
   // Optional Vite env var: VITE_BACKEND_URL
   if (import.meta.env.VITE_BACKEND_URL) {
     return String(import.meta.env.VITE_BACKEND_URL).trim().replace(/\/$/, '');
+  }
+  if (isStaticHost) {
+    return DEFAULT_PRODUCTION_RENDER_URL;
   }
   return null;
 }
@@ -41,27 +75,18 @@ export function setCustomBackendUrl(url: string | null): void {
 }
 
 /**
- * Check if running on a static host without an active Node.js server
- */
-export const isStaticHost: boolean =
-  typeof window !== 'undefined' &&
-  window.location.protocol === 'file:';
-
-/**
  * Whether the application currently has a usable Node.js / Express backend
  */
 export function hasBackend(): boolean {
   if (getCustomBackendUrl()) return true;
-  // If we are on GitHub Pages without a remote backend, we do NOT have a backend
-  if (isStaticHost) return false;
+  if (typeof window !== 'undefined' && window.location.protocol === 'file:') return false;
   return true;
 }
 
 /**
  * Dynamic API Base URL
- * - If user configured a custom backend (Render, Cloud Run, etc.): use that remote URL
- * - If running with local/embedded backend: use relative import.meta.env.BASE_URL + 'api/'
- * - If on GitHub Pages without backend: return null so code uses instant client-side data
+ * - On local/preview full-stack server: always use same-origin import.meta.env.BASE_URL + 'api/'
+ * - On static hosts (GitHub Pages, etc.): use configured custom backend or Render URL
  */
 export function getApiBaseUrl(): string | null {
   const customUrl = getCustomBackendUrl();

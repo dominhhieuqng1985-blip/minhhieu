@@ -170,7 +170,7 @@ export const VoiceLibraryView: React.FC<VoiceLibraryViewProps> = ({
                     <div>
                       <div className="text-base font-semibold text-neutral-100 flex items-center gap-2 flex-wrap">
                         <span>{voice.name}</span>
-                        {voice.code === "vi_male_nhanvatnam_default" && (
+                        {voice.code === "Giảng Đạo" && (
                           <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500 text-neutral-950 shadow-sm shadow-amber-500/30">
                             MẶC ĐỊNH
                           </span>

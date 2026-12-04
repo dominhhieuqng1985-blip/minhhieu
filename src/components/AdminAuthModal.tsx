@@ -41,9 +41,16 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
   actionDescription = 'Chỉ Quản trị viên (Admin) đã xác thực cơ sở dữ liệu mới được phép thao tác chức năng này.',
   onShowToast,
 }) => {
-  const [username, setUsername] = useState('minhhieuvnbt');
+  const [username, setUsername] = useState(() => {
+    try {
+      return localStorage.getItem('minhhieu_last_admin_username') || 'admin';
+    } catch {
+      return 'admin';
+    }
+  });
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showChangePasswords, setShowChangePasswords] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -74,6 +81,11 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
         setUsername(info.username);
         setNewUsername(info.username);
         setNewDisplayName(info.displayName || info.username);
+      } else {
+        try {
+          const lastUser = localStorage.getItem('minhhieu_last_admin_username');
+          if (lastUser) setUsername(lastUser);
+        } catch {}
       }
       setErrorMessage(null);
       setChangeMsg(null);
@@ -94,6 +106,12 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
     try {
       const result = await authenticateAdmin(username, password, rememberMe);
       if (result.success) {
+        try {
+          localStorage.setItem(
+            'minhhieu_last_admin_username',
+            result.admin?.username || username.trim()
+          );
+        } catch {}
         const info = getAdminSessionInfo();
         setIsLoggedIn(true);
         setSessionProfile(info);
@@ -357,11 +375,21 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Mật khẩu hiện tại
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[11px] font-semibold text-slate-300">
+                    Mật khẩu hiện tại
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowChangePasswords(!showChangePasswords)}
+                    className="text-[11px] text-amber-400 hover:text-amber-300 flex items-center gap-1"
+                  >
+                    {showChangePasswords ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                    <span>{showChangePasswords ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}</span>
+                  </button>
+                </div>
                 <input
-                  type="password"
+                  type={showChangePasswords ? 'text' : 'password'}
                   value={currentPass}
                   onChange={(e) => setCurrentPass(e.target.value)}
                   placeholder="Nhập mật khẩu đang lưu trong DB"
@@ -375,7 +403,7 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
                   Mật khẩu mới (Mã hóa Scrypt lưu PostgreSQL)
                 </label>
                 <input
-                  type="password"
+                  type={showChangePasswords ? 'text' : 'password'}
                   value={newPass}
                   onChange={(e) => setNewPass(e.target.value)}
                   placeholder="Tối thiểu 6 ký tự"
@@ -389,7 +417,7 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
                   Xác nhận mật khẩu mới
                 </label>
                 <input
-                  type="password"
+                  type={showChangePasswords ? 'text' : 'password'}
                   value={confirmPass}
                   onChange={(e) => setConfirmPass(e.target.value)}
                   placeholder="Nhập lại mật khẩu mới"
@@ -420,9 +448,30 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
           ) : (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Tên đăng nhập hoặc Email Admin
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-300">
+                    Tên đăng nhập hoặc Email Admin
+                  </label>
+                  <div className="flex items-center gap-1">
+                    {['admin', 'minhhieuvnbt'].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          setUsername(preset);
+                          setErrorMessage(null);
+                        }}
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-mono border transition-colors ${
+                          username.trim().toLowerCase() === preset
+                            ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 font-bold'
+                            : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white'
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                     <User className="w-4 h-4" />
@@ -430,8 +479,11 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
                   <input
                     type="text"
                     value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="minhhieuvnbt / admin / email"
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    placeholder="admin / minhhieuvnbt / email"
                     required
                     autoComplete="username"
                     className="w-full pl-10 pr-3.5 py-2.5 rounded-2xl bg-slate-950 border border-slate-800 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-amber-500 transition-colors font-mono"
@@ -454,7 +506,10 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
                     ref={passwordInputRef}
                     type={showPassword ? 'text' : 'password'}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
                     placeholder="Nhập mật khẩu Admin"
                     required
                     autoComplete="current-password"

@@ -29,7 +29,7 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
     e.preventDefault();
     const trimmed = apiKeyInput.trim();
     onSaveApiKey(trimmed);
-    saveAdminSettingsToNeon({ apiKeys: { everaiApiKey: trimmed } }).catch(() => {});
+    saveAdminSettingsToNeon({ apiKeys: { gnaiApiKey: trimmed, everaiApiKey: trimmed } }).catch(() => {});
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 2500);
   };
@@ -37,25 +37,17 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
   const handleClear = () => {
     setApiKeyInput("");
     onSaveApiKey("");
-    saveAdminSettingsToNeon({ apiKeys: { everaiApiKey: "" } }).catch(() => {});
+    saveAdminSettingsToNeon({ apiKeys: { gnaiApiKey: "", everaiApiKey: "" } }).catch(() => {});
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 2000);
   };
 
-  const sampleCurl = `curl -X POST https://www.everai.vn/api/v1/tts \\
+  const sampleCurl = `curl -X POST https://voice.vemaybaynhauyen.com/member-api/tts \\
   -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer ${apiKeyInput || "YOUR_API_KEY"}" \\
+  -H "X-API-Key: ${apiKeyInput || "gnai_YOUR_KEY"}" \\
   -d '{
-    "response_type": "indirect",
-    "input_text": "Xin chào, đây là giọng đọc Đỗ Minh Hiếu AI.",
-    "voice_code": "vi_female_kieunhi_mn",
-    "model_id": "everai-v1.6",
-    "audio_type": "mp3",
-    "bitrate": 128,
-    "speed_rate": 1.0,
-    "pitch_rate": 1.0,
-    "volume": 100,
-    "generate_srt": false
+    "text": "Xin chào, đây là giọng đọc Giảng Đạo từ Giọng Nói AI.",
+    "voice": "Giảng Đạo"
   }'`;
 
   return (
@@ -69,10 +61,10 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-neutral-100 flex items-center gap-2">
-                <span>Cấu Hình API Key Đỗ Minh Hiếu AI</span>
+                <span>Cấu Hình API Key Giọng Nói AI</span>
               </h2>
               <p className="text-xs text-neutral-400">
-                Ủy quyền kết nối và khởi tạo tệp âm thanh giọng đọc trí tuệ nhân tạo.
+                Kết nối API Giọng Nói AI (voice.vemaybaynhauyen.com) với giọng mặc định Giảng Đạo.
               </p>
             </div>
           </div>
@@ -90,12 +82,12 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
           <form onSubmit={handleSave} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-300 mb-2">
-                API Key Cá Nhân (Bearer Token)
+                API Key Cá Nhân (X-API-Key: gnai_...)
               </label>
               <div className="relative">
                 <input
-                  type="text"
-                  placeholder="Ví dụ: BGAIHmiIRhVW8xU2x4YCU9fEydH5uRPbe"
+                  type="password"
+                  placeholder="gnai_... (Để trống để dùng khóa bảo mật mặc định trên máy chủ)"
                   value={apiKeyInput}
                   onChange={(e) => setApiKeyInput(e.target.value)}
                   className="w-full px-4 py-2.5 rounded-xl bg-neutral-950 border border-neutral-700/80 font-mono text-sm text-amber-300 focus:outline-none focus:border-amber-500 placeholder:text-neutral-600"
@@ -103,7 +95,15 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
               </div>
               <div className="mt-2 text-xs text-neutral-400 flex items-center justify-between">
                 <span>
-                  API key của người dùng, được tạo trong giao diện tại <a href="https://everai.vn/api" target="_blank" rel="noopener noreferrer" className="text-amber-400 hover:underline">https://everai.vn/api</a>
+                  Lấy hoặc quản lý khóa tại{" "}
+                  <a
+                    href="https://voice.vemaybaynhauyen.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-amber-400 hover:underline"
+                  >
+                    https://voice.vemaybaynhauyen.com
+                  </a>
                 </span>
                 {apiKeyInput && (
                   <button
@@ -127,12 +127,12 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
               </button>
 
               <a
-                href="https://everai.vn/api"
+                href="https://voice.vemaybaynhauyen.com"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-3 py-2 rounded-xl border border-neutral-700 hover:border-neutral-600 text-neutral-300 hover:text-white text-xs font-medium transition-colors flex items-center gap-1.5"
               >
-                <span>Tạo Key tại everai.vn/api</span>
+                <span>Mở Giọng Nói AI</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
@@ -162,13 +162,18 @@ export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
             </pre>
           </div>
 
-          {/* Callback Note */}
+          {/* Async Polling Note */}
           <div className="p-4 rounded-xl bg-neutral-950/60 border border-neutral-800/80 text-xs text-neutral-300 space-y-1.5">
             <div className="font-semibold text-neutral-200">
-              Cơ chế phản hồi bất đồng bộ (indirect) & Webhook:
+              Quy trình xử lý tác vụ Giọng Nói AI:
             </div>
             <p className="text-neutral-400 leading-relaxed">
-              Tài liệu EverAI quy định <code className="text-amber-300">response_type: "indirect"</code>. Khi yêu cầu được gửi đi, máy chủ trả về <code className="text-amber-300">request_id</code>. Bạn có thể truyền thêm <code className="text-amber-300">callback_url</code> để EverAI tự động POST thông báo hoàn thành khi file âm thanh đã sẵn sàng.
+              Khi gửi <code className="text-amber-300">POST /member-api/tts</code> kèm header{" "}
+              <code className="text-amber-300">X-API-Key</code>, máy chủ trả về{" "}
+              <code className="text-amber-300">job_id</code>. Kiểm tra trạng thái tại{" "}
+              <code className="text-amber-300">GET /member-api/tts/:jobId</code> cho đến khi{" "}
+              <code className="text-amber-300">status === "completed"</code>, sau đó tải MP3 từ{" "}
+              <code className="text-amber-300">GET /member-api/tts/:jobId/audio</code>.
             </p>
           </div>
         </div>

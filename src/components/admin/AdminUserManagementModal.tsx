@@ -18,6 +18,8 @@ import {
   Lock,
   X,
   AlertCircle,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { TempleMemberRecord } from '../../data/buddhistTempleData';
 import { resolveApiEndpoint, safeFetchJson } from '../../utils/api';
@@ -74,6 +76,8 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
 
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [modalError, setModalError] = useState<string>('');
+  const [subModalError, setSubModalError] = useState<string>('');
+  const [showCreatePass, setShowCreatePass] = useState<boolean>(false);
 
   const fetchMembers = async () => {
     setIsLoading(true);
@@ -130,7 +134,9 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
   // Handle Create Member
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubModalError('');
     if (!createFullName.trim()) {
+      setSubModalError('Vui lòng nhập họ và tên thành viên');
       onShowToast('Vui lòng nhập họ và tên thành viên');
       return;
     }
@@ -171,7 +177,9 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
         throw new Error(res.error || 'Không thể tạo tài khoản');
       }
     } catch (err: any) {
-      onShowToast(err?.message || 'Lỗi khi tạo tài khoản');
+      const msg = err?.message || 'Lỗi khi tạo tài khoản';
+      setSubModalError(msg);
+      onShowToast(msg);
     } finally {
       setActionLoading(false);
     }
@@ -191,6 +199,7 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
 
   // Open Edit Modal
   const openEditModal = (member: TempleMemberRecord) => {
+    setSubModalError('');
     setEditingMember(member);
     setEditFullName(member.fullName || '');
     setEditDharmaName(member.dharmaName || '');
@@ -206,6 +215,7 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingMember) return;
+    setSubModalError('');
     setActionLoading(true);
     try {
       const headers = getAdminAuthHeaders();
@@ -240,7 +250,9 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
         throw new Error(res.error || 'Không thể cập nhật thành viên');
       }
     } catch (err: any) {
-      onShowToast(err?.message || 'Lỗi cập nhật tài khoản');
+      const msg = err?.message || 'Lỗi cập nhật tài khoản';
+      setSubModalError(msg);
+      onShowToast(msg);
     } finally {
       setActionLoading(false);
     }
@@ -250,7 +262,9 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!passwordTargetMember) return;
-    if (!newDirectPassword || newDirectPassword.length < 4) {
+    setSubModalError('');
+    if (!newDirectPassword || newDirectPassword.trim().length < 4) {
+      setSubModalError('Mật khẩu mới phải từ 4 ký tự trở lên');
       onShowToast('Mật khẩu mới phải từ 4 ký tự trở lên');
       return;
     }
@@ -277,7 +291,9 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
         throw new Error(res.error || 'Không thể đổi mật khẩu');
       }
     } catch (err: any) {
-      onShowToast(err?.message || 'Lỗi đổi mật khẩu');
+      const msg = err?.message || 'Lỗi đổi mật khẩu';
+      setSubModalError(msg);
+      onShowToast(msg);
     } finally {
       setActionLoading(false);
     }
@@ -315,6 +331,7 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
   // Handle Delete Member
   const handleDeleteSubmit = async () => {
     if (!deletingMember) return;
+    setSubModalError('');
     setActionLoading(true);
     try {
       const headers = getAdminAuthHeaders();
@@ -337,7 +354,9 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
         throw new Error(res.error || 'Không thể xóa tài khoản');
       }
     } catch (err: any) {
-      onShowToast(err?.message || 'Lỗi xóa tài khoản');
+      const msg = err?.message || 'Lỗi xóa tài khoản';
+      setSubModalError(msg);
+      onShowToast(msg);
     } finally {
       setActionLoading(false);
     }
@@ -428,6 +447,7 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
               type="button"
               onClick={() => {
                 resetCreateForm();
+                setSubModalError('');
                 setShowCreateModal(true);
               }}
               className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-md shadow-amber-500/20 active:scale-95 transition-all"
@@ -524,6 +544,7 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
                         <button
                           type="button"
                           onClick={() => {
+                            setSubModalError('');
                             setPasswordTargetMember(member);
                             setNewDirectPassword('');
                           }}
@@ -534,7 +555,10 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
                         </button>
                         <button
                           type="button"
-                          onClick={() => setDeletingMember(member)}
+                          onClick={() => {
+                            setSubModalError('');
+                            setDeletingMember(member);
+                          }}
                           className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-slate-400 hover:text-rose-300 transition-colors"
                           title="Xóa tài khoản"
                         >
@@ -620,6 +644,13 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
               </button>
             </div>
 
+            {subModalError && (
+              <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <span>{subModalError}</span>
+              </div>
+            )}
+
             <form onSubmit={handleCreateSubmit} className="space-y-3 text-xs">
               <div>
                 <label className="text-slate-300 font-semibold block mb-1">
@@ -652,13 +683,23 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
                   <label className="text-slate-300 font-semibold block mb-1">
                     Mật khẩu khởi tạo:
                   </label>
-                  <input
-                    type="password"
-                    value={createPassword}
-                    onChange={(e) => setCreatePassword(e.target.value)}
-                    placeholder="Mặc định: 123456"
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-amber-500"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showCreatePass ? 'text' : 'password'}
+                      value={createPassword}
+                      onChange={(e) => setCreatePassword(e.target.value)}
+                      placeholder="Mặc định: 123456"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-3 pr-8 py-2 text-white focus:outline-none focus:border-amber-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCreatePass(!showCreatePass)}
+                      className="absolute inset-y-0 right-0 pr-2 flex items-center text-slate-500 hover:text-slate-300"
+                      title={showCreatePass ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    >
+                      {showCreatePass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -776,6 +817,13 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
                 ✕
               </button>
             </div>
+
+            {subModalError && (
+              <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <span>{subModalError}</span>
+              </div>
+            )}
 
             <form onSubmit={handleEditSubmit} className="space-y-3 text-xs">
               <div>
@@ -911,6 +959,13 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
               <span className="font-mono">{passwordTargetMember.username || passwordTargetMember.phone}</span>)
             </p>
 
+            {subModalError && (
+              <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <span>{subModalError}</span>
+              </div>
+            )}
+
             <form onSubmit={handlePasswordSubmit} className="space-y-3 text-xs">
               <div>
                 <label className="text-slate-300 font-semibold block mb-1">
@@ -961,6 +1016,13 @@ export const AdminUserManagementModal: React.FC<AdminUserManagementModalProps> =
               <strong className="text-rose-300">{deletingMember.fullName}</strong>? Hành động này sẽ
               xóa vĩnh viễn trên Neon PostgreSQL.
             </p>
+
+            {subModalError && (
+              <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs flex items-start gap-2 text-left">
+                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <span>{subModalError}</span>
+              </div>
+            )}
 
             <div className="flex items-center gap-2 pt-2">
               <button

@@ -94,7 +94,7 @@ Trả về DUY NHẤT một chuỗi JSON hợp lệ không bọc markdown (hoặ
     }
   ],
   "fullVoiceoverText": "Toàn bộ lời thoại thuyết minh xuyên suốt từ đầu tới cuối để đưa trực tiếp vào studio lồng tiếng TTS",
-  "recommendedVoice": "vi_male_dominhhieu_mn hoặc vi_male_dominhhieu_mb hoặc vi_female_thuytrang_mb",
+  "recommendedVoice": "Giảng Đạo hoặc Minh Hiếu hoặc Mai Anh",
   "imagePrompts": [
     "High quality cinematic prompt in English for Scene 1...",
     "High quality cinematic prompt in English for Scene 2..."
@@ -196,7 +196,7 @@ function generateFallbackScript(topic: string, genreLabel: string, duration: str
     summary: `Kịch bản chuyên sâu với cấu trúc phân cảnh chuẩn truyền hình về ${cleanTopic}, tối ưu giữ chân khán giả và chuyển ngữ mượt mà sang giọng đọc AI.`,
     scenes,
     fullVoiceoverText,
-    recommendedVoice: "vi_male_dominhhieu_mn",
+    recommendedVoice: "Giảng Đạo",
     imagePrompts: [
       `Cinematic shot illustrating ${cleanTopic}, 8k photorealistic, dramatic studio lighting, octane render`,
       `Futuristic concept visualization of ${cleanTopic}, volumetric light rays, depth of field, 35mm film grain`
@@ -334,7 +334,7 @@ Trả về DUY NHẤT một chuỗi JSON hợp lệ không bọc markdown (hoặ
     }
   ],
   "fullLyrics": "Toàn bộ lời bài hát hoàn chỉnh",
-  "vocalVoiceCode": "vi_male_dominhhieu_mn",
+  "vocalVoiceCode": "Giảng Đạo",
   "compositionNotes": "Gợi ý phối khí và nhạc cụ chính (Piano, Guitar, Trống, Dây...)"
 }`;
 
@@ -437,7 +437,7 @@ function generateFallbackSong(theme: string, genre: string, mood: string, tempo:
   ];
 
   const fullLyrics = sections.map(s => `[${s.name}]\n` + s.lines.join("\n")).join("\n\n");
-  const voice = vocalGender === "Nữ" ? "vi_female_kieunhi_mn" : "vi_male_dominhhieu_mn";
+  const voice = vocalGender === "Nữ" ? "Thùy Dung" : "Giảng Đạo";
 
   return {
     id: `song_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -635,7 +635,7 @@ export async function createStoryboardVideo(params: StoryboardVideoParams): Prom
     title,
     scriptText,
     imageFilenameOrUrl,
-    voiceCode = "vi_male_nhanvatnam_default",
+    voiceCode = "Giảng Đạo",
     aspectRatio = "16:9",
     ttsSynthesizer
   } = params;
@@ -655,7 +655,18 @@ export async function createStoryboardVideo(params: StoryboardVideoParams): Prom
 
   let localAudioPath = "";
   if (ttsRes.audioLink.startsWith("/api/tts/audio/")) {
-    localAudioPath = path.join("/tmp", path.basename(ttsRes.audioLink));
+    const candidatePath = path.join("/tmp", path.basename(ttsRes.audioLink));
+    if (fs.existsSync(candidatePath)) {
+      localAudioPath = candidatePath;
+    } else {
+      const port = process.env.PORT || "3000";
+      const dl = await fetch(`http://127.0.0.1:${port}${ttsRes.audioLink}`);
+      if (dl.ok) {
+        const buf = Buffer.from(await dl.arrayBuffer());
+        localAudioPath = path.join("/tmp", `aud_${videoId}.mp3`);
+        await fs.promises.writeFile(localAudioPath, buf);
+      }
+    }
   } else if (ttsRes.audioLink.startsWith("http")) {
     const dl = await fetch(ttsRes.audioLink);
     const buf = Buffer.from(await dl.arrayBuffer());

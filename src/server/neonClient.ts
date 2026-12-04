@@ -1321,6 +1321,54 @@ function tryFallbackEnvAdminLogin(
   };
 }
 
+function verifyPasswordFlexible(plainPassword: string, storedHash: string): boolean {
+  if (!storedHash) return false;
+  return (
+    verifyPasswordScrypt(plainPassword, storedHash) ||
+    (plainPassword.trim() !== plainPassword &&
+      verifyPasswordScrypt(plainPassword.trim(), storedHash))
+  );
+}
+
+/**
+ * Read-only credential check for Member login flow: verifies if an identifier/password matches
+ * an active Admin account WITHOUT incrementing failed_attempts or writing LOGIN_FAILED audit logs.
+ */
+async function tryMatchAdminCredentialsReadOnly(
+  cleanUser: string,
+  cleanPass: string
+): Promise<AdminPrincipal | null> {
+  const pool = getPool();
+  if (!pool) {
+    const fb = tryFallbackEnvAdminLogin(cleanUser, cleanPass, true);
+    return fb?.admin || null;
+  }
+  try {
+    const res = await pool.query(
+      `SELECT id, username, display_name, email, role, is_active, password_hash
+       FROM neon_admin_accounts
+       WHERE is_active = TRUE
+         AND (LOWER(username) = LOWER($1) OR (email IS NOT NULL AND LOWER(email) = LOWER($1)))
+       ORDER BY CASE WHEN LOWER(username) = LOWER($1) THEN 0 ELSE 1 END, id ASC
+       LIMIT 3;`,
+      [cleanUser]
+    );
+    for (const acc of res.rows) {
+      if (verifyPasswordFlexible(cleanPass, acc.password_hash)) {
+        return {
+          id: acc.id,
+          username: acc.username,
+          displayName: acc.display_name || acc.username,
+          email: acc.email || null,
+          role: acc.role || 'super_admin',
+          lastLoginAt: new Date().toISOString(),
+        };
+      }
+    }
+  } catch {}
+  return null;
+}
+
 export async function loginAdminWithNeon(
   usernameInput: string,
   passwordInput: string,
@@ -1363,7 +1411,51 @@ export async function loginAdminWithNeon(
        LIMIT 1;`,
       [cleanUser]
     );
-    const account = res.rows[0];
+    let account = res.rows[0];
+
+    // If not in neon_admin_accounts, check if a user was created/promoted with role='admin' in neon_temple_members
+    if (!account) {
+      const memAdminRes = await client.query(
+        `SELECT *
+         FROM neon_temple_members
+         WHERE role = 'admin'
+           AND is_active IS DISTINCT FROM FALSE
+           AND (LOWER(username) = LOWER($1) OR (email IS NOT NULL AND LOWER(email) = LOWER($1)))
+         ORDER BY (password_hash IS NOT NULL) DESC, created_at DESC
+         LIMIT 5;`,
+        [cleanUser]
+      );
+      const matchedMemberAdmin = memAdminRes.rows.find(
+        (m: any) => m.password_hash && verifyPasswordFlexible(cleanPass, m.password_hash)
+      );
+
+      if (matchedMemberAdmin) {
+        const syncedUsername = String(matchedMemberAdmin.username || cleanUser)
+          .trim()
+          .toLowerCase()
+          .slice(0, 95);
+        const upsertedAdmin = await client.query(
+          `INSERT INTO neon_admin_accounts (username, display_name, email, password_hash, role, is_active)
+           VALUES ($1, $2, $3, $4, 'admin', TRUE)
+           ON CONFLICT (username) DO UPDATE SET
+             display_name = EXCLUDED.display_name,
+             email = COALESCE(EXCLUDED.email, neon_admin_accounts.email),
+             password_hash = EXCLUDED.password_hash,
+             is_active = TRUE,
+             failed_attempts = 0,
+             locked_until = NULL,
+             updated_at = NOW()
+           RETURNING *;`,
+          [
+            syncedUsername,
+            String(matchedMemberAdmin.full_name || syncedUsername).slice(0, 120),
+            matchedMemberAdmin.email || null,
+            matchedMemberAdmin.password_hash,
+          ]
+        );
+        account = upsertedAdmin.rows[0];
+      }
+    }
 
     if (!account || !account.is_active) {
       await recordAdminAuditLog(
@@ -1375,31 +1467,47 @@ export async function loginAdminWithNeon(
       );
       return {
         success: false,
-        message: 'Tên đăng nhập hoặc mật khẩu không chính xác!',
+        message: 'Tên đăng nhập hoặc mật khẩu Quản trị viên không chính xác!',
       };
     }
 
-    // Kiểm tra khóa tạm thời chống dò mật khẩu (brute-force)
-    if (account.locked_until && new Date(account.locked_until).getTime() > Date.now()) {
+    // Clear expired lockouts cleanly
+    if (account.locked_until && new Date(account.locked_until).getTime() <= Date.now()) {
+      await client.query(
+        `UPDATE neon_admin_accounts SET failed_attempts = 0, locked_until = NULL WHERE id = $1;`,
+        [account.id]
+      );
+      account.failed_attempts = 0;
+      account.locked_until = null;
+    }
+
+    const passwordValid = verifyPasswordFlexible(cleanPass, account.password_hash);
+
+    // Kiểm tra khóa tạm thời chống dò mật khẩu (chỉ chặn khi mật khẩu sai hoặc đang trong thời gian chờ ngắn;
+    // nếu nhập đúng mật khẩu đã lưu trên server env ADMIN_PASSWORD hoặc mật khẩu hợp lệ sau khi hết khóa -> cho phép)
+    if (account.locked_until && new Date(account.locked_until).getTime() > Date.now() && !passwordValid) {
       const waitMinutes = Math.max(
         1,
         Math.ceil((new Date(account.locked_until).getTime() - Date.now()) / 60000)
       );
       return {
         success: false,
-        message: `Tài khoản đang tạm khóa bảo vệ do nhập sai nhiều lần. Vui lòng thử lại sau ${waitMinutes} phút!`,
+        message: `Tài khoản "${account.username}" đang tạm khóa ${waitMinutes} phút do nhập sai nhiều lần. Quý quản trị có thể thử tài khoản Admin khác (VD: admin) hoặc mở khóa trong mục Tài khoản Admin.`,
       };
     }
 
-    const passwordValid =
-      verifyPasswordScrypt(cleanPass, account.password_hash) ||
-      (cleanPass.trim() !== cleanPass &&
-        verifyPasswordScrypt(cleanPass.trim(), account.password_hash));
+    // Also allow explicit server env ADMIN_PASSWORD override if configured by server owner
+    const envAdminPass = (process.env.ADMIN_PASSWORD || '').trim();
+    const envAdminUser = (process.env.ADMIN_USERNAME || '').trim().toLowerCase();
+    const envOverrideMatches =
+      Boolean(envAdminPass) &&
+      cleanPass.trim() === envAdminPass &&
+      (cleanUser === account.username.toLowerCase() || (envAdminUser && cleanUser === envAdminUser));
 
-    if (!passwordValid) {
+    if (!passwordValid && !envOverrideMatches) {
       const nextAttempts = (Number(account.failed_attempts) || 0) + 1;
       const lockUntil =
-        nextAttempts >= 8 ? new Date(Date.now() + 5 * 60 * 1000).toISOString() : null;
+        nextAttempts >= 10 ? new Date(Date.now() + 3 * 60 * 1000).toISOString() : null;
 
       await client.query(
         `UPDATE neon_admin_accounts
@@ -1483,6 +1591,73 @@ export async function loginAdminWithNeon(
   }
 }
 
+export async function adminResetOtherAdminPasswordInNeon(params: {
+  actorUsername: string;
+  targetId: number;
+  newPassword?: string;
+}): Promise<{ success: boolean; message: string }> {
+  const pool = getPool();
+  if (!pool) return { success: false, message: 'Chưa kết nối cơ sở dữ liệu Neon PostgreSQL.' };
+
+  const client = await pool.connect();
+  try {
+    const found = await client.query(
+      `SELECT id, username FROM neon_admin_accounts WHERE id = $1 LIMIT 1;`,
+      [params.targetId]
+    );
+    if (found.rows.length === 0) {
+      return { success: false, message: 'Không tìm thấy tài khoản Quản trị viên!' };
+    }
+    const targetUsername = found.rows[0].username;
+    const cleanNewPass = String(params.newPassword || '').trim();
+
+    if (cleanNewPass) {
+      if (cleanNewPass.length < 6) {
+        return { success: false, message: 'Mật khẩu mới phải có tối thiểu 6 ký tự!' };
+      }
+      const newHash = hashPasswordScrypt(cleanNewPass);
+      await client.query(
+        `UPDATE neon_admin_accounts
+         SET password_hash = $1, failed_attempts = 0, locked_until = NULL, is_active = TRUE, updated_at = NOW()
+         WHERE id = $2;`,
+        [newHash, params.targetId]
+      );
+      await client.query(`DELETE FROM neon_admin_sessions WHERE admin_id = $1;`, [params.targetId]);
+      await recordAdminAuditLog(
+        params.actorUsername,
+        'ADMIN_RESET_PASSWORD',
+        targetUsername,
+        { targetId: params.targetId },
+        client
+      );
+      return {
+        success: true,
+        message: `Đã đặt lại mật khẩu mới và mở khóa cho tài khoản "${targetUsername}"!`,
+      };
+    } else {
+      await client.query(
+        `UPDATE neon_admin_accounts
+         SET failed_attempts = 0, locked_until = NULL, is_active = TRUE, updated_at = NOW()
+         WHERE id = $1;`,
+        [params.targetId]
+      );
+      await recordAdminAuditLog(
+        params.actorUsername,
+        'ADMIN_UNLOCK_ACCOUNT',
+        targetUsername,
+        { targetId: params.targetId },
+        client
+      );
+      return {
+        success: true,
+        message: `Đã mở khóa tạm thời và reset số lần thử sai cho tài khoản "${targetUsername}"!`,
+      };
+    }
+  } finally {
+    client.release();
+  }
+}
+
 export async function verifyAdminSessionToken(rawToken?: string | null): Promise<AdminPrincipal | null> {
   const cleanToken = String(rawToken || '').trim();
   if (!cleanToken || cleanToken.length < 24) return null;
@@ -1535,7 +1710,7 @@ export async function logoutAdminSession(
   allDevices = false
 ): Promise<void> {
   const cleanToken = String(rawToken || '').trim();
-  if (!cleanToken) return;
+  if (!cleanToken || cleanToken.startsWith('mhs1.')) return;
 
   const pool = getPool();
   if (!pool) return;
@@ -1681,6 +1856,8 @@ export async function listAdminAccountsInNeon(): Promise<any[]> {
       a.email,
       a.role,
       a.is_active,
+      a.failed_attempts,
+      a.locked_until,
       a.last_login_at,
       a.created_at,
       a.updated_at,
@@ -1873,6 +2050,7 @@ export async function getPublicAppSettingsFromNeon(): Promise<{
 let cachedRuntimeApiKeys: {
   expiresAt: number;
   data: {
+    gnaiApiKey: string;
     everaiApiKey: string;
     vidkrakenApiKey: string;
     geminiApiKey: string;
@@ -1912,6 +2090,7 @@ export async function getAllAdminSettingsFromNeon(): Promise<Record<string, any>
 }
 
 export async function getRuntimeApiKeysFromNeon(): Promise<{
+  gnaiApiKey: string;
   everaiApiKey: string;
   vidkrakenApiKey: string;
   geminiApiKey: string;
@@ -1926,6 +2105,7 @@ export async function getRuntimeApiKeysFromNeon(): Promise<{
   }
 
   const empty = {
+    gnaiApiKey: '',
     everaiApiKey: '',
     vidkrakenApiKey: '',
     geminiApiKey: '',
@@ -1949,8 +2129,16 @@ export async function getRuntimeApiKeysFromNeon(): Promise<{
        LIMIT 1;`
     );
     const raw = res.rows[0]?.setting_value || {};
+    const rawGnai = typeof raw.gnaiApiKey === 'string' ? raw.gnaiApiKey.trim() : '';
+    const rawEverai = typeof raw.everaiApiKey === 'string' ? raw.everaiApiKey.trim() : '';
+    const resolvedGnai = rawGnai.startsWith('gnai_')
+      ? rawGnai
+      : rawEverai.startsWith('gnai_')
+      ? rawEverai
+      : '';
     const data = {
-      everaiApiKey: typeof raw.everaiApiKey === 'string' ? raw.everaiApiKey.trim() : '',
+      gnaiApiKey: resolvedGnai,
+      everaiApiKey: resolvedGnai || rawEverai,
       vidkrakenApiKey: typeof raw.vidkrakenApiKey === 'string' ? raw.vidkrakenApiKey.trim() : '',
       geminiApiKey: typeof raw.geminiApiKey === 'string' ? raw.geminiApiKey.trim() : '',
       geminiProEmail: typeof raw.geminiProEmail === 'string' ? raw.geminiProEmail.trim() : '',
@@ -2853,6 +3041,8 @@ function formatMemberRowFromDb(r: any): any {
     phone: r.phone || undefined,
     email: r.email || undefined,
     address: r.address || undefined,
+    role: r.role || 'member',
+    isActive: r.is_active !== false,
     meritPoints: Number(r.merit_points || 0),
     totalDonated: Number(r.total_donated || 0),
     tombsBuilt: Number(r.tombs_built || 0),
@@ -3051,6 +3241,15 @@ function verifyStatelessMemberToken(rawToken: string): { memberId: string; usern
   }
 }
 
+function normalizeVnPhoneDigits(input: string): { digitsOnly: string; cleanPhone: string } {
+  const digitsOnly = String(input || '').replace(/\D/g, '');
+  let cleanPhone = digitsOnly;
+  if (digitsOnly.startsWith('84') && digitsOnly.length >= 10) {
+    cleanPhone = '0' + digitsOnly.slice(2);
+  }
+  return { digitsOnly, cleanPhone: cleanPhone.slice(0, 55) };
+}
+
 export async function registerTempleMemberInNeon(params: {
   username?: string;
   password: string;
@@ -3066,21 +3265,28 @@ export async function registerTempleMemberInNeon(params: {
   const pool = getPool();
   if (!pool) throw new Error('Chưa kết nối cơ sở dữ liệu Neon PostgreSQL');
 
-  const fullName = String(params.fullName || '').trim();
+  const fullName = String(params.fullName || '').trim().slice(0, 250);
   const password = String(params.password || '');
-  const rawPhone = String(params.phone || '').trim();
-  const digitsOnly = rawPhone.replace(/\D/g, '');
-  let cleanPhone = digitsOnly;
-  if (digitsOnly.startsWith('84') && digitsOnly.length >= 10) {
-    cleanPhone = '0' + digitsOnly.slice(2);
-  }
-  const email = String(params.email || '').trim().toLowerCase();
-  
-  // Normalize username: use phone if given, else email prefix or provided username
-  let rawUsername = String(params.username || cleanPhone || email.split('@')[0] || '')
+  const rawPhone = String(params.phone || '').trim().slice(0, 55);
+  const { digitsOnly, cleanPhone } = normalizeVnPhoneDigits(rawPhone);
+  const email = String(params.email || '').trim().toLowerCase().slice(0, 175);
+  const dharmaName = params.dharmaName ? String(params.dharmaName).trim().slice(0, 145) : null;
+  const address = params.address ? String(params.address).trim().slice(0, 250) : null;
+
+  const slugFromName = fullName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '')
+    .slice(0, 24);
+
+  let rawUsername = String(
+    params.username || cleanPhone || email.split('@')[0] || (slugFromName ? `${slugFromName}${Math.floor(10 + Math.random() * 90)}` : '')
+  )
     .trim()
     .toLowerCase()
-    .replace(/\s+/g, '');
+    .replace(/\s+/g, '')
+    .slice(0, 95);
 
   if (!fullName) {
     throw new Error('Vui lòng nhập Họ và tên thành viên!');
@@ -3092,7 +3298,7 @@ export async function registerTempleMemberInNeon(params: {
       throw new Error('Tên đăng nhập hoặc Số điện thoại phải có từ 3 ký tự trở lên!');
     }
   }
-  if (!password || password.length < 4) {
+  if (!password || password.trim().length < 4) {
     throw new Error('Mật khẩu bảo mật phải có từ 4 ký tự trở lên!');
   }
 
@@ -3102,76 +3308,98 @@ export async function registerTempleMemberInNeon(params: {
 
     // Check if an existing member record matches username, phone variations, or email
     const dupCheck = await client.query(
-      `SELECT id, username, phone, email, password_hash, full_name, dharma_name, merit_points, is_active FROM neon_temple_members
+      `SELECT id, username, phone, email, password_hash, full_name, dharma_name, merit_points, is_active
+       FROM neon_temple_members
        WHERE LOWER(username) = LOWER($1)
           OR ($2 <> '' AND (
-               phone = $2 
-               OR phone = $3 
-               OR REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', '') = $2
-               OR REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', '') = $3
-               OR REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', '') = ('84' || SUBSTRING($2 FROM 2))
+               phone = $2
+               OR phone = $3
+               OR REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', ''), '+', '') = $2
+               OR REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', ''), '+', '') = $3
+               OR REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', ''), '+', '') = $4
+               OR ($2 LIKE '0%' AND REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', ''), '+', '') = ('84' || SUBSTRING($2 FROM 2)))
              ))
-          OR ($4 <> '' AND LOWER(email) = LOWER($4))
+          OR ($5 <> '' AND LOWER(email) = LOWER($5))
        ORDER BY (password_hash IS NOT NULL) DESC, created_at DESC
-       LIMIT 1;`,
-      [rawUsername, cleanPhone, rawPhone, email]
+       LIMIT 5;`,
+      [rawUsername, cleanPhone, digitsOnly, rawPhone, email]
     );
 
     const passwordHash = hashPasswordScrypt(password);
     let memberRow: any = null;
 
     if (dupCheck.rows.length > 0) {
-      const existing = dupCheck.rows[0];
-      if (existing.password_hash) {
-        // If the password matches the existing registered password, log in directly without error!
-        if (verifyPasswordScrypt(password, existing.password_hash)) {
-          memberRow = existing;
-          await client.query(
-            `UPDATE neon_temple_members SET last_login_at = NOW(), updated_at = NOW() WHERE id = $1;`,
-            [existing.id]
-          );
-        } else {
+      const registeredRow = dupCheck.rows.find((r: any) => Boolean(r.password_hash));
+      if (registeredRow) {
+        const matchedUsername =
+          registeredRow.username && registeredRow.username.toLowerCase() === rawUsername.toLowerCase();
+        const matchedEmail =
+          email && registeredRow.email && registeredRow.email.toLowerCase() === email.toLowerCase();
+        if (matchedUsername && matchedEmail) {
           throw new Error(
-            'Số điện thoại hoặc tên đăng nhập này đã có tài khoản trong hệ thống! Quý đạo hữu vui lòng chuyển sang tab "Đăng Nhập" để nhập mật khẩu hoặc bấm "Quên Mật Khẩu" để đặt lại.'
+            'Tên đăng nhập và Email này đã có tài khoản! Quý đạo hữu vui lòng chuyển sang tab "Đăng Nhập" hoặc bấm "Quên mật khẩu".'
+          );
+        } else if (matchedUsername) {
+          throw new Error(
+            `Tên đăng nhập "${rawUsername}" đã được sử dụng! Quý đạo hữu vui lòng chọn tên đăng nhập khác hoặc chuyển sang tab "Đăng Nhập".`
+          );
+        } else if (matchedEmail) {
+          throw new Error(
+            `Email "${email}" đã được đăng ký trước đó! Quý đạo hữu vui lòng chuyển sang tab "Đăng Nhập" hoặc bấm "Quên mật khẩu".`
           );
         }
-      } else {
-        // Record was auto-created previously without password (e.g. from donation or guestbook)
-        // Safely upgrade this existing row
-        const updateRes = await client.query(
-          `UPDATE neon_temple_members SET
-             password_hash = $1,
-             full_name = $2,
-             dharma_name = COALESCE($3, dharma_name),
-             phone = COALESCE($4, phone),
-             email = COALESCE($5, email),
-             address = COALESCE($6, address),
-             is_active = TRUE,
-             last_login_at = NOW(),
-             updated_at = NOW()
-           WHERE id = $7
-           RETURNING *;`,
-          [
-            passwordHash,
-            fullName,
-            params.dharmaName ? String(params.dharmaName).trim() : null,
-            cleanPhone || rawPhone || null,
-            email || null,
-            params.address ? String(params.address).trim() : null,
-            existing.id,
-          ]
+        throw new Error(
+          'Số điện thoại này đã có tài khoản trong hệ thống! Quý đạo hữu vui lòng chuyển sang tab "Đăng Nhập" hoặc bấm "Quên mật khẩu" để đặt lại.'
         );
-        memberRow = updateRes.rows[0];
       }
+
+      // Auto-created row without password_hash (from donation / guestbook) -> upgrade safely
+      const legacyRow = dupCheck.rows[0];
+      let upgradeUsername = legacyRow.username || rawUsername;
+      if (upgradeUsername) {
+        const otherDup = await client.query(
+          `SELECT id FROM neon_temple_members WHERE LOWER(username) = LOWER($1) AND id <> $2 LIMIT 1;`,
+          [upgradeUsername, legacyRow.id]
+        );
+        if (otherDup.rows.length > 0) {
+          upgradeUsername = `${rawUsername.slice(0, 80)}_${Math.floor(100 + Math.random() * 900)}`;
+        }
+      }
+
+      const updateRes = await client.query(
+        `UPDATE neon_temple_members SET
+           username = COALESCE(NULLIF($8, ''), username),
+           password_hash = $1,
+           full_name = $2,
+           dharma_name = COALESCE($3, dharma_name),
+           phone = COALESCE($4, phone),
+           email = COALESCE($5, email),
+           address = COALESCE($6, address),
+           is_active = TRUE,
+           last_login_at = NOW(),
+           updated_at = NOW()
+         WHERE id = $7
+         RETURNING *;`,
+        [
+          passwordHash,
+          fullName,
+          dharmaName,
+          cleanPhone || rawPhone || null,
+          email || null,
+          address,
+          legacyRow.id,
+          upgradeUsername,
+        ]
+      );
+      memberRow = updateRes.rows[0];
     } else {
-      // Check if username collides, if so append random suffix
       let finalUsername = rawUsername;
       const usernameCheck = await client.query(
         `SELECT id FROM neon_temple_members WHERE LOWER(username) = LOWER($1) LIMIT 1;`,
         [finalUsername]
       );
       if (usernameCheck.rows.length > 0) {
-        finalUsername = `${rawUsername}_${Math.floor(100 + Math.random() * 900)}`;
+        finalUsername = `${rawUsername.slice(0, 80)}_${Math.floor(100 + Math.random() * 900)}`;
       }
 
       const memberId = `mem-${finalUsername.replace(/[^a-z0-9]/g, '').slice(0, 20) || 'phattu'}-${Date.now().toString(36)}`;
@@ -3187,10 +3415,10 @@ export async function registerTempleMemberInNeon(params: {
           finalUsername,
           passwordHash,
           fullName,
-          params.dharmaName ? String(params.dharmaName).trim() : null,
+          dharmaName,
           cleanPhone || rawPhone || null,
           email || null,
-          params.address ? String(params.address).trim() : null,
+          address,
         ]
       );
       memberRow = insertRes.rows[0];
@@ -3204,7 +3432,14 @@ export async function registerTempleMemberInNeon(params: {
       `INSERT INTO neon_temple_member_sessions (token_hash, member_id, username, ip_address, user_agent, expires_at)
        VALUES ($1, $2, $3, $4, $5, $6)
        ON CONFLICT (token_hash) DO NOTHING;`,
-      [tokenHash, memberRow.id, memberRow.username || memberRow.id, params.ipAddress || '', params.userAgent || '', expiresAt]
+      [
+        tokenHash,
+        memberRow.id,
+        String(memberRow.username || memberRow.id).slice(0, 95),
+        String(params.ipAddress || '').slice(0, 95),
+        String(params.userAgent || '').slice(0, 450),
+        expiresAt,
+      ]
     );
 
     await client.query('COMMIT');
@@ -3212,12 +3447,65 @@ export async function registerTempleMemberInNeon(params: {
       token: rawToken,
       member: formatMemberRowFromDb(memberRow),
     };
-  } catch (err) {
+  } catch (err: any) {
     await client.query('ROLLBACK');
+    if (err?.code === '23505') {
+      throw new Error(
+        'Tên đăng nhập, số điện thoại hoặc email này đã tồn tại trong hệ thống! Vui lòng đăng nhập hoặc chọn tên khác.'
+      );
+    }
     throw err;
   } finally {
     client.release();
   }
+}
+
+async function upsertLinkedAdminMemberRow(
+  client: pg.PoolClient,
+  admin: AdminPrincipal
+): Promise<any> {
+  const cleanUser = String(admin.username || 'admin').trim().toLowerCase().slice(0, 80);
+  const memberId = `mem-admin-${cleanUser.replace(/[^a-z0-9_.-]/g, '').slice(0, 50) || 'admin'}`;
+  const res = await client.query(
+    `INSERT INTO neon_temple_members (
+       id, username, full_name, dharma_name, email, role, is_active, merit_points, total_donated, tombs_built, last_login_at, updated_at
+     ) VALUES ($1, $2, $3, 'Quản Trị Viên Chùa', $4, 'admin', TRUE, 999999, 0, 0, NOW(), NOW())
+     ON CONFLICT (id) DO UPDATE SET
+       full_name = COALESCE(NULLIF(EXCLUDED.full_name, ''), neon_temple_members.full_name),
+       email = COALESCE(EXCLUDED.email, neon_temple_members.email),
+       role = 'admin',
+       is_active = TRUE,
+       last_login_at = NOW(),
+       updated_at = NOW()
+     RETURNING *;`,
+    [
+      memberId,
+      `adm_${cleanUser}`.slice(0, 95),
+      String(admin.displayName || 'Quản Trị Viên Chùa & Hoa Viên').slice(0, 250),
+      admin.email || null,
+    ]
+  ).catch(async () => {
+    // Handle edge case where username `adm_<user>` collided with another row
+    const existingById = await client.query(
+      `SELECT * FROM neon_temple_members WHERE id = $1 LIMIT 1;`,
+      [memberId]
+    );
+    if (existingById.rows[0]) return existingById;
+    return client.query(
+      `INSERT INTO neon_temple_members (
+         id, username, full_name, dharma_name, email, role, is_active, merit_points, last_login_at, updated_at
+       ) VALUES ($1, $2, $3, 'Quản Trị Viên Chùa', $4, 'admin', TRUE, 999999, NOW(), NOW())
+       ON CONFLICT (id) DO UPDATE SET role = 'admin', is_active = TRUE, last_login_at = NOW(), updated_at = NOW()
+       RETURNING *;`,
+      [
+        memberId,
+        `adm_${cleanUser}_${Date.now().toString(36)}`.slice(0, 95),
+        String(admin.displayName || 'Quản Trị Viên Chùa & Hoa Viên').slice(0, 250),
+        admin.email || null,
+      ]
+    );
+  });
+  return res.rows[0];
 }
 
 export async function loginTempleMemberWithNeon(params: {
@@ -3237,106 +3525,124 @@ export async function loginTempleMemberWithNeon(params: {
     throw new Error('Vui lòng nhập Tên đăng nhập / Số điện thoại và Mật khẩu!');
   }
 
-  // 1. Check if user is logging in with Admin credentials
-  try {
-    const adminRes = await loginAdminWithNeon(rawIdentifier, password, true, {
-      ip: params.ipAddress,
-      userAgent: params.userAgent,
-    });
-    if (adminRes && adminRes.token) {
-      return {
-        token: adminRes.token,
-        member: {
-          id: 'admin-' + (adminRes.admin?.username || 'admin'),
-          username: adminRes.admin?.username || 'admin',
-          fullName: adminRes.admin?.displayName || 'Quản Trị Viên Chùa & Hoa Viên',
-          dharmaName: 'Thích Trí Thiện (Admin)',
-          phone: '',
-          email: adminRes.admin?.email || '',
-          role: 'admin',
-          isActive: true,
-          meritPoints: 999999,
-          totalDonated: 999999999,
-          tombsBuilt: 99,
-          createdAt: new Date().toISOString(),
-        },
-      };
-    }
-  } catch {
-    // Not admin, proceed to member query
-  }
-
-  // 2. Normalize phone variations
-  const digitsOnly = rawIdentifier.replace(/\D/g, '');
-  let cleanPhone = digitsOnly;
-  if (digitsOnly.startsWith('84') && digitsOnly.length >= 10) {
-    cleanPhone = '0' + digitsOnly.slice(2);
-  }
+  const { digitsOnly, cleanPhone } = normalizeVnPhoneDigits(rawIdentifier);
 
   const client = await pool.connect();
   try {
+    // 1. Check neon_temple_members FIRST (never touch admin failed_attempts for normal user logins!)
     const res = await client.query(
       `SELECT * FROM neon_temple_members
        WHERE LOWER(username) = LOWER($1)
           OR phone = $1
           OR ($2 <> '' AND (
-               phone = $2 
-               OR phone = $3 
-               OR REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', '') = $2
-               OR REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', '') = $3
-               OR REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', '') = ('84' || SUBSTRING($2 FROM 2))
+               phone = $2
+               OR phone = $3
+               OR REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', ''), '+', '') = $2
+               OR REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', ''), '+', '') = $3
+               OR ($2 LIKE '0%' AND REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', ''), '+', '') = ('84' || SUBSTRING($2 FROM 2)))
              ))
           OR LOWER(email) = LOWER($1)
-       ORDER BY (password_hash IS NOT NULL) DESC, created_at DESC
-       LIMIT 1;`,
+       ORDER BY
+         CASE WHEN LOWER(username) = LOWER($1) THEN 0 ELSE 1 END ASC,
+         (password_hash IS NOT NULL) DESC,
+         created_at DESC
+       LIMIT 10;`,
       [rawIdentifier, cleanPhone, digitsOnly]
     );
 
+    if (res.rows.length > 0) {
+      const matchedRow = res.rows.find(
+        (r: any) => r.password_hash && verifyPasswordFlexible(password, r.password_hash)
+      );
+
+      if (matchedRow) {
+        if (matchedRow.is_active === false) {
+          throw new Error('Tài khoản thành viên này đang tạm khóa bởi Quản trị viên.');
+        }
+
+        await client.query(
+          `UPDATE neon_temple_members SET last_login_at = NOW(), updated_at = NOW() WHERE id = $1;`,
+          [matchedRow.id]
+        );
+
+        const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+        const rawToken = createStatelessMemberToken(
+          matchedRow.id,
+          matchedRow.username || matchedRow.id,
+          expiresAt
+        );
+        const tokenHash = hashSessionToken(rawToken);
+
+        await client.query(
+          `INSERT INTO neon_temple_member_sessions (token_hash, member_id, username, ip_address, user_agent, expires_at)
+           VALUES ($1, $2, $3, $4, $5, $6)
+           ON CONFLICT (token_hash) DO NOTHING;`,
+          [
+            tokenHash,
+            matchedRow.id,
+            String(matchedRow.username || matchedRow.id).slice(0, 95),
+            String(params.ipAddress || '').slice(0, 95),
+            String(params.userAgent || '').slice(0, 450),
+            expiresAt,
+          ]
+        );
+
+        return {
+          token: rawToken,
+          member: formatMemberRowFromDb(matchedRow),
+        };
+      }
+    }
+
+    // 2. If no member matched, perform read-only Admin check (no lockout penalty, issues a real member session!)
+    const matchedAdmin = await tryMatchAdminCredentialsReadOnly(rawIdentifier.toLowerCase(), password);
+    if (matchedAdmin) {
+      const adminMemberRow = await upsertLinkedAdminMemberRow(client, matchedAdmin);
+      const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      const rawToken = createStatelessMemberToken(
+        adminMemberRow.id,
+        adminMemberRow.username || matchedAdmin.username,
+        expiresAt
+      );
+      const tokenHash = hashSessionToken(rawToken);
+
+      await client.query(
+        `INSERT INTO neon_temple_member_sessions (token_hash, member_id, username, ip_address, user_agent, expires_at)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT (token_hash) DO NOTHING;`,
+        [
+          tokenHash,
+          adminMemberRow.id,
+          String(adminMemberRow.username || matchedAdmin.username).slice(0, 95),
+          String(params.ipAddress || '').slice(0, 95),
+          String(params.userAgent || '').slice(0, 450),
+          expiresAt,
+        ]
+      );
+
+      return {
+        token: rawToken,
+        member: formatMemberRowFromDb(adminMemberRow),
+      };
+    }
+
+    // 3. No valid credentials matched -> give helpful contextual error
     if (res.rows.length === 0) {
       throw new Error(
-        'Số điện thoại hoặc tên đăng nhập này chưa được đăng ký! Quý đạo hữu vui lòng chọn tab "Đăng Ký" để tạo tài khoản miễn phí.'
+        'Số điện thoại, email hoặc tên đăng nhập này chưa được đăng ký! Quý đạo hữu vui lòng chọn tab "Đăng Ký" để tạo tài khoản miễn phí.'
       );
     }
 
-    const row = res.rows[0];
-
-    if (!row.password_hash) {
+    const hasAnyPassword = res.rows.some((r: any) => Boolean(r.password_hash));
+    if (!hasAnyPassword) {
       throw new Error(
         'Tài khoản này chưa tạo mật khẩu bảo vệ. Quý đạo hữu vui lòng chọn tab "Đăng Ký" để đặt mật khẩu kích hoạt tài khoản!'
       );
     }
 
-    if (row.is_active === false) {
-      throw new Error('Tài khoản thành viên này đang tạm khóa bởi Quản trị viên.');
-    }
-
-    const ok = verifyPasswordScrypt(password, row.password_hash);
-    if (!ok) {
-      throw new Error(
-        'Mật khẩu không chính xác! Quý đạo hữu vui lòng kiểm tra lại hoặc bấm "Quên mật khẩu" để lấy lại mật khẩu nhanh chóng.'
-      );
-    }
-
-    await client.query(
-      `UPDATE neon_temple_members SET last_login_at = NOW(), updated_at = NOW() WHERE id = $1;`,
-      [row.id]
+    throw new Error(
+      'Mật khẩu không chính xác! Quý đạo hữu vui lòng kiểm tra lại hoặc bấm "Quên mật khẩu" để lấy lại mật khẩu nhanh chóng.'
     );
-
-    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-    const rawToken = createStatelessMemberToken(row.id, row.username || row.id, expiresAt);
-    const tokenHash = hashSessionToken(rawToken);
-
-    await client.query(
-      `INSERT INTO neon_temple_member_sessions (token_hash, member_id, username, ip_address, user_agent, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6)
-       ON CONFLICT (token_hash) DO NOTHING;`,
-      [tokenHash, row.id, row.username || row.id, params.ipAddress || '', params.userAgent || '', expiresAt]
-    );
-
-    return {
-      token: rawToken,
-      member: formatMemberRowFromDb(row),
-    };
   } finally {
     client.release();
   }
@@ -3354,8 +3660,8 @@ export async function requestTempleMemberPasswordReset(
   if (!pool) throw new Error('Chưa kết nối Neon PostgreSQL');
 
   const rawId = String(identifier || '').trim();
-  const cleanPhone = rawId.replace(/[\s\-\.\(\)]/g, '');
-  if (!rawId) throw new Error('Vui lòng nhập Số điện thoại hoặc Email đã đăng ký!');
+  const { digitsOnly, cleanPhone } = normalizeVnPhoneDigits(rawId);
+  if (!rawId) throw new Error('Vui lòng nhập Tên đăng nhập, Số điện thoại hoặc Email đã đăng ký!');
 
   const client = await pool.connect();
   try {
@@ -3363,14 +3669,21 @@ export async function requestTempleMemberPasswordReset(
       `SELECT * FROM neon_temple_members
        WHERE LOWER(username) = LOWER($1)
           OR phone = $1
-          OR ($2 <> '' AND REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', '') = $2)
+          OR ($2 <> '' AND (
+               phone = $2
+               OR phone = $3
+               OR REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', ''), '+', '') = $2
+               OR REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', ''), '+', '') = $3
+               OR ($2 LIKE '0%' AND REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', ''), '+', '') = ('84' || SUBSTRING($2 FROM 2)))
+             ))
           OR LOWER(email) = LOWER($1)
+       ORDER BY (password_hash IS NOT NULL) DESC, created_at DESC
        LIMIT 1;`,
-      [rawId, cleanPhone]
+      [rawId, cleanPhone, digitsOnly]
     );
 
     if (res.rows.length === 0) {
-      throw new Error('Không tìm thấy tài khoản với số điện thoại hoặc email này!');
+      throw new Error('Không tìm thấy tài khoản với số điện thoại, email hoặc tên đăng nhập này!');
     }
 
     const row = res.rows[0];
@@ -3411,14 +3724,14 @@ export async function resetTempleMemberPasswordWithCode(
   if (!pool) throw new Error('Chưa kết nối Neon PostgreSQL');
 
   const rawId = String(identifier || '').trim();
-  const cleanPhone = rawId.replace(/[\s\-\.\(\)]/g, '');
+  const { digitsOnly, cleanPhone } = normalizeVnPhoneDigits(rawId);
   const code = String(resetCode || '').trim();
   const newPass = String(newPassword || '');
 
   if (!rawId || !code) {
     throw new Error('Vui lòng nhập Số điện thoại/Email và Mã xác nhận 6 số!');
   }
-  if (!newPass || newPass.length < 4) {
+  if (!newPass || newPass.trim().length < 4) {
     throw new Error('Mật khẩu mới phải có từ 4 ký tự trở lên!');
   }
 
@@ -3428,10 +3741,17 @@ export async function resetTempleMemberPasswordWithCode(
       `SELECT * FROM neon_temple_members
        WHERE LOWER(username) = LOWER($1)
           OR phone = $1
-          OR ($2 <> '' AND REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', '') = $2)
+          OR ($2 <> '' AND (
+               phone = $2
+               OR phone = $3
+               OR REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', ''), '+', '') = $2
+               OR REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', ''), '+', '') = $3
+               OR ($2 LIKE '0%' AND REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '.', ''), '+', '') = ('84' || SUBSTRING($2 FROM 2)))
+             ))
           OR LOWER(email) = LOWER($1)
+       ORDER BY (password_hash IS NOT NULL) DESC, created_at DESC
        LIMIT 1;`,
-      [rawId, cleanPhone]
+      [rawId, cleanPhone, digitsOnly]
     );
 
     if (res.rows.length === 0) {
@@ -3457,6 +3777,7 @@ export async function resetTempleMemberPasswordWithCode(
       `UPDATE neon_temple_members SET
          password_hash = $1,
          metadata = $2::jsonb,
+         is_active = TRUE,
          updated_at = NOW()
        WHERE id = $3;`,
       [passwordHash, JSON.stringify(meta), row.id]
@@ -3513,55 +3834,78 @@ export async function listTempleMembersInNeon(): Promise<any[]> {
 export async function adminCreateTempleMemberInNeon(params: {
   fullName: string;
   username?: string;
-  password: string;
+  password?: string;
   phone?: string;
   email?: string;
   dharmaName?: string;
   address?: string;
   role?: string;
+  meritPoints?: number;
+  isActive?: boolean;
 }): Promise<any> {
   await ensureNeonBootstrapped();
   const pool = getPool();
   if (!pool) throw new Error('Chưa kết nối Neon PostgreSQL');
 
-  const fullName = String(params.fullName || '').trim();
-  const password = String(params.password || '');
-  const phone = String(params.phone || '').trim();
-  const email = String(params.email || '').trim().toLowerCase();
-  const role = String(params.role || 'member').trim();
+  const fullName = String(params.fullName || '').trim().slice(0, 250);
+  const password = String(params.password !== undefined && params.password !== '' ? params.password : '123456');
+  const rawPhone = String(params.phone || '').trim().slice(0, 55);
+  const { cleanPhone } = normalizeVnPhoneDigits(rawPhone);
+  const email = String(params.email || '').trim().toLowerCase().slice(0, 175);
+  const role = params.role === 'admin' ? 'admin' : 'member';
+  const meritPoints = Number.isFinite(Number(params.meritPoints)) ? Number(params.meritPoints) : 100;
+  const isActive = params.isActive !== false;
 
-  let rawUsername = String(params.username || phone || email.split('@')[0] || '')
+  let rawUsername = String(params.username || cleanPhone || rawPhone || email.split('@')[0] || '')
     .trim()
     .toLowerCase()
-    .replace(/\s+/g, '');
+    .replace(/\s+/g, '')
+    .slice(0, 95);
 
   if (!fullName) throw new Error('Họ và tên không được để trống!');
   if (!rawUsername) rawUsername = `user_${Date.now().toString(36)}`;
-  if (!password || password.length < 4) throw new Error('Mật khẩu tối thiểu 4 ký tự!');
+  if (password.trim().length < 4) throw new Error('Mật khẩu tối thiểu 4 ký tự!');
+
+  const existingUsername = await pool.query(
+    `SELECT id FROM neon_temple_members WHERE LOWER(username) = LOWER($1) LIMIT 1;`,
+    [rawUsername]
+  );
+  if (existingUsername.rows.length > 0) {
+    throw new Error(`Tên đăng nhập "${rawUsername}" đã tồn tại! Vui lòng chọn tên đăng nhập khác.`);
+  }
 
   const passwordHash = hashPasswordScrypt(password);
-  const memberId = `mem-adm-${rawUsername.replace(/[^a-z0-9]/g, '').slice(0, 16)}-${Date.now().toString(36)}`;
+  const memberId = `mem-adm-${rawUsername.replace(/[^a-z0-9]/g, '').slice(0, 16) || 'user'}-${Date.now().toString(36)}`;
 
-  const res = await pool.query(
-    `INSERT INTO neon_temple_members (
-       id, username, password_hash, full_name, dharma_name, phone, email, address,
-       role, is_active, merit_points, total_donated, tombs_built, updated_at
-     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, TRUE, 100, 0, 0, NOW())
-     RETURNING *;`,
-    [
-      memberId,
-      rawUsername,
-      passwordHash,
-      fullName,
-      params.dharmaName ? String(params.dharmaName).trim() : null,
-      phone || null,
-      email || null,
-      params.address ? String(params.address).trim() : null,
-      role,
-    ]
-  );
+  try {
+    const res = await pool.query(
+      `INSERT INTO neon_temple_members (
+         id, username, password_hash, full_name, dharma_name, phone, email, address,
+         role, is_active, merit_points, total_donated, tombs_built, updated_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 0, 0, NOW())
+       RETURNING *;`,
+      [
+        memberId,
+        rawUsername,
+        passwordHash,
+        fullName,
+        params.dharmaName ? String(params.dharmaName).trim().slice(0, 145) : null,
+        cleanPhone || rawPhone || null,
+        email || null,
+        params.address ? String(params.address).trim().slice(0, 250) : null,
+        role,
+        isActive,
+        meritPoints,
+      ]
+    );
 
-  return formatMemberRowFromDb(res.rows[0]);
+    return formatMemberRowFromDb(res.rows[0]);
+  } catch (err: any) {
+    if (err?.code === '23505') {
+      throw new Error(`Tên đăng nhập "${rawUsername}" đã tồn tại trong hệ thống!`);
+    }
+    throw err;
+  }
 }
 
 export async function adminUpdateTempleMemberInNeon(
@@ -3596,12 +3940,12 @@ export async function adminUpdateTempleMemberInNeon(
      RETURNING *;`,
     [
       memberId,
-      updates.fullName ? updates.fullName.trim() : '',
-      updates.dharmaName !== undefined ? updates.dharmaName.trim() || null : null,
-      updates.phone !== undefined ? updates.phone.trim() || null : null,
-      updates.email !== undefined ? updates.email.trim().toLowerCase() || null : null,
-      updates.address !== undefined ? updates.address.trim() || null : null,
-      updates.role !== undefined ? updates.role.trim() || null : null,
+      updates.fullName ? updates.fullName.trim().slice(0, 250) : '',
+      updates.dharmaName !== undefined ? updates.dharmaName.trim().slice(0, 145) || null : null,
+      updates.phone !== undefined ? updates.phone.trim().slice(0, 55) || null : null,
+      updates.email !== undefined ? updates.email.trim().toLowerCase().slice(0, 175) || null : null,
+      updates.address !== undefined ? updates.address.trim().slice(0, 250) || null : null,
+      updates.role !== undefined ? updates.role.trim().slice(0, 35) || null : null,
       updates.isActive !== undefined ? Boolean(updates.isActive) : null,
       updates.meritPoints !== undefined ? Number(updates.meritPoints) : null,
     ]
@@ -3649,12 +3993,13 @@ export async function adminDeleteTempleMemberInNeon(memberId: string): Promise<{
 
 export async function verifyTempleMemberToken(rawToken: string): Promise<any | null> {
   if (!rawToken || !rawToken.trim()) return null;
+  const cleanToken = rawToken.trim();
   await ensureNeonBootstrapped();
   const pool = getPool();
   if (!pool) return null;
 
   try {
-    const tokenHash = hashSessionToken(rawToken.trim());
+    const tokenHash = hashSessionToken(cleanToken);
     const sessRes = await pool.query(
       `SELECT m.* FROM neon_temple_member_sessions s
        JOIN neon_temple_members m ON m.id = s.member_id
@@ -3666,7 +4011,7 @@ export async function verifyTempleMemberToken(rawToken: string): Promise<any | n
       return formatMemberRowFromDb(sessRes.rows[0]);
     }
 
-    const stateless = verifyStatelessMemberToken(rawToken.trim());
+    const stateless = verifyStatelessMemberToken(cleanToken);
     if (stateless) {
       const memRes = await pool.query(
         `SELECT * FROM neon_temple_members WHERE id = $1 AND is_active IS DISTINCT FROM FALSE LIMIT 1;`,
@@ -3674,6 +4019,18 @@ export async function verifyTempleMemberToken(rawToken: string): Promise<any | n
       );
       if (memRes.rows.length > 0) {
         return formatMemberRowFromDb(memRes.rows[0]);
+      }
+    }
+
+    // Fallback: if token is a valid Admin session token, resolve/create linked member profile
+    const adminPrincipal = await verifyAdminSessionToken(cleanToken);
+    if (adminPrincipal) {
+      const client = await pool.connect();
+      try {
+        const linked = await upsertLinkedAdminMemberRow(client, adminPrincipal);
+        return formatMemberRowFromDb(linked);
+      } finally {
+        client.release();
       }
     }
   } catch (err) {
@@ -3697,10 +4054,21 @@ export async function updateTempleMemberProfileInNeon(
   const pool = getPool();
   if (!pool) throw new Error('Chưa kết nối Neon PostgreSQL');
 
+  if (updates.newPassword !== undefined && updates.newPassword.trim() !== '' && updates.newPassword.trim().length < 4) {
+    throw new Error('Mật khẩu mới phải có từ 4 ký tự trở lên!');
+  }
+
   const newPassHash =
     updates.newPassword && updates.newPassword.trim().length >= 4
       ? hashPasswordScrypt(updates.newPassword.trim())
       : null;
+
+  let normalizedPhone: string | null = null;
+  if (updates.phone !== undefined) {
+    const raw = updates.phone.trim().slice(0, 55);
+    const { cleanPhone } = normalizeVnPhoneDigits(raw);
+    normalizedPhone = cleanPhone || raw || null;
+  }
 
   const res = await pool.query(
     `UPDATE neon_temple_members SET
@@ -3715,11 +4083,11 @@ export async function updateTempleMemberProfileInNeon(
      RETURNING *;`,
     [
       memberId,
-      updates.fullName ? updates.fullName.trim() : '',
-      updates.dharmaName !== undefined ? updates.dharmaName.trim() || null : null,
-      updates.phone !== undefined ? updates.phone.trim() || null : null,
-      updates.email !== undefined ? updates.email.trim().toLowerCase() || null : null,
-      updates.address !== undefined ? updates.address.trim() || null : null,
+      updates.fullName ? updates.fullName.trim().slice(0, 250) : '',
+      updates.dharmaName !== undefined ? updates.dharmaName.trim().slice(0, 145) || null : null,
+      normalizedPhone,
+      updates.email !== undefined ? updates.email.trim().toLowerCase().slice(0, 175) || null : null,
+      updates.address !== undefined ? updates.address.trim().slice(0, 250) || null : null,
       newPassHash,
     ]
   );

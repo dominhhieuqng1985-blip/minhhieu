@@ -78,6 +78,7 @@ interface MemorialParkSectionProps {
   onAddMeritPoints: (pts: number, reason: string) => void;
   onChantSutra: (sutra: SutraChant) => void;
   onShowToast: (msg: string) => void;
+  onBackToTemple?: () => void;
 }
 
 const VIET_BANKS = [
@@ -110,6 +111,7 @@ export const MemorialParkSection: React.FC<MemorialParkSectionProps> = ({
   onAddMeritPoints,
   onChantSutra,
   onShowToast,
+  onBackToTemple,
 }) => {
   const { isAdmin, requireAdmin } = useAdminAuth();
   const builderSectionRef = useRef<HTMLDivElement>(null);
@@ -996,6 +998,17 @@ export const MemorialParkSection: React.FC<MemorialParkSectionProps> = ({
 
           {/* Top-Right Controls: Fullscreen Mode & Camera View Toggle */}
           <div className="absolute top-4 right-4 z-20 flex items-center gap-2 pointer-events-auto">
+            {onBackToTemple && (
+              <button
+                type="button"
+                onClick={onBackToTemple}
+                className="px-3 py-2 rounded-xl bg-amber-950/90 hover:bg-amber-900 border border-amber-500/60 text-amber-200 text-xs font-bold flex items-center gap-1.5 shadow-lg transition-all"
+                title="Quay trở lại cảnh Ngôi Chùa 3D"
+              >
+                <span>⛩️</span>
+                <span className="hidden sm:inline">Sang Ngôi Chùa 3D</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {

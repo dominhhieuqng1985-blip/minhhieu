@@ -4,6 +4,7 @@ import {
   getCustomBackendUrl,
   setCustomBackendUrl,
   isStaticHost,
+  isLocalFullStackOrigin,
 } from './api';
 import {
   DEFAULT_EVERAI_API_KEY,
@@ -43,6 +44,7 @@ export interface StoragePreferences {
 }
 
 export interface ApiKeysConfig {
+  gnaiApiKey?: string;
   everaiApiKey: string;
   vidkrakenApiKey: string;
   geminiApiKey: string;
@@ -77,6 +79,10 @@ export const OFFICIAL_DEFAULT_CHANNEL_PROFILE: OfficialChannelProfile = {
 function buildApiEndpoints(subPath: string): string[] {
   const cleanSub = subPath.replace(/^\/+/, '');
   const list: string[] = [];
+  if (isLocalFullStackOrigin()) {
+    list.push(`/api/${cleanSub}`);
+    list.push(`/minhhieu/api/${cleanSub}`);
+  }
   const apiBase = getApiBaseUrl();
   if (apiBase) {
     list.push(`${apiBase.replace(/\/+$/, '')}/${cleanSub}`);
@@ -180,7 +186,7 @@ export function saveStoredStoragePreferences(prefs: Partial<StoragePreferences>)
       if (typeof prefs.vidkrakenProxyUrl === 'string') {
         setStoredVidKrakenProxy(prefs.vidkrakenProxyUrl);
       }
-      if (typeof prefs.customBackendUrl === 'string') {
+      if (typeof prefs.customBackendUrl === 'string' && !isLocalFullStackOrigin()) {
         setCustomBackendUrl(prefs.customBackendUrl.trim() || null);
       }
     } catch {}
@@ -202,6 +208,7 @@ export function getCurrentApiKeysSnapshot(): ApiKeysConfig {
     };
   }
   return {
+    gnaiApiKey: getStoredEverAiKey(),
     everaiApiKey: getStoredEverAiKey(),
     vidkrakenApiKey: getStoredVidKrakenKey(),
     geminiApiKey: localStorage.getItem('gemini_custom_pro_api_key') || '',
@@ -216,8 +223,14 @@ export function getCurrentApiKeysSnapshot(): ApiKeysConfig {
 export function applyApiKeysSnapshotToBrowser(cfg: Partial<ApiKeysConfig>): void {
   if (typeof window === 'undefined' || !cfg || typeof cfg !== 'object') return;
   try {
-    if (typeof cfg.everaiApiKey === 'string' && cfg.everaiApiKey.trim()) {
-      setStoredEverAiKey(cfg.everaiApiKey.trim());
+    const resolvedVoiceKey =
+      typeof cfg.gnaiApiKey === 'string' && cfg.gnaiApiKey.trim().startsWith('gnai_')
+        ? cfg.gnaiApiKey.trim()
+        : typeof cfg.everaiApiKey === 'string' && cfg.everaiApiKey.trim().startsWith('gnai_')
+        ? cfg.everaiApiKey.trim()
+        : '';
+    if (resolvedVoiceKey) {
+      setStoredEverAiKey(resolvedVoiceKey);
     }
     if (typeof cfg.vidkrakenApiKey === 'string' && cfg.vidkrakenApiKey.trim()) {
       setStoredVidKrakenKey(cfg.vidkrakenApiKey.trim());
@@ -245,7 +258,7 @@ export function applyApiKeysSnapshotToBrowser(cfg: Partial<ApiKeysConfig>): void
         localStorage.removeItem('minhhieu_youtube_api_key');
       }
     }
-    if (typeof cfg.customBackendUrl === 'string') {
+    if (typeof cfg.customBackendUrl === 'string' && !isLocalFullStackOrigin()) {
       setCustomBackendUrl(cfg.customBackendUrl.trim() || null);
     }
     if (typeof cfg.vidkrakenProxyUrl === 'string') {
@@ -457,7 +470,7 @@ export async function saveAdminSettingsToNeon(payload: {
       setting_value: mergedApiKeys,
       category: 'api',
       is_public: false,
-      description: 'Cấu hình khóa API (EverAI, VidKraken, Gemini, Backend Proxy) dành riêng cho Admin',
+      description: 'Cấu hình khóa API (Giọng Nói AI, VidKraken, Gemini, Backend Proxy) dành riêng cho Admin',
     });
   }
   if (mergedStorage) {

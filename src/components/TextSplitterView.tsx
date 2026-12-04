@@ -43,7 +43,7 @@ export const TextSplitterView: React.FC<TextSplitterViewProps> = ({
   const [longText, setLongText] = useState(
     `Trí tuệ nhân tạo đang làm thay đổi căn bản cách thức con người tương tác với thế giới số. Từ các thuật toán xử lý ngôn ngữ tự nhiên cho đến các hệ thống chuyển đổi văn bản thành giọng nói độ trung thực cao, ranh giới giữa giao tiếp người và máy ngày càng trở nên mờ nhạt.
 
-Đặc biệt trong lĩnh vực sáng tạo nội dung, sách nói và podcast tự động hóa, nhu cầu chuyển đổi những bài viết dài hàng chục ngàn từ sang tệp âm thanh đạt chuẩn phát thanh truyền hình là rất lớn. Các nền tảng tổng hợp giọng nói như EverAI giúp nhà sản xuất tiết kiệm hàng trăm giờ thu âm truyền thống.
+Đặc biệt trong lĩnh vực sáng tạo nội dung, sách nói và podcast tự động hóa, nhu cầu chuyển đổi những bài viết dài hàng chục ngàn từ sang tệp âm thanh đạt chuẩn phát thanh truyền hình là rất lớn. Các nền tảng tổng hợp giọng nói như Giọng Nói AI giúp nhà sản xuất tiết kiệm hàng trăm giờ thu âm truyền thống.
 
 Khi xử lý các văn bản có dung lượng lớn, việc chia nhỏ nội dung thành các phân đoạn logic theo từng câu văn và ý niệm hoàn chỉnh là cực kỳ quan trọng. Điều này giúp đảm bảo độ ổn định của luồng xử lý âm thanh, tránh vượt quá giới hạn token hay thời gian chờ của giao diện lập trình ứng dụng.`
   );
@@ -99,7 +99,6 @@ Khi xử lý các văn bản có dung lượng lớn, việc chia nhỏ nội du
       const srt = generateSrtFromText(chunk.text, undefined, currentSpeed);
 
       if (!res.ok || data.status !== 1) {
-        // If EverAI returned credit 0 (402), still attach playable spoken preview for user testing
         setChunks((prev) =>
           prev.map((c) =>
             c.id === chunkId
@@ -109,7 +108,7 @@ Khi xử lý các văn bản có dung lượng lớn, việc chia nhỏ nội du
                   requestId: data.error_code === 402 ? "402_need_credit" : `req_${Date.now()}`,
                   audioUrl: spokenFallback,
                   srtContent: srt,
-                  error: data.error_message ? `EverAI: ${data.error_message} (Đã nạp audio mẫu)` : undefined
+                  error: data.error_message ? `Giọng Nói AI: ${data.error_message} (Đã nạp audio mẫu)` : undefined
                 }
               : c
           )
@@ -172,7 +171,7 @@ Khi xử lý các văn bản có dung lượng lớn, việc chia nhỏ nội du
           <span>Bộ Phân Tách Văn Bản Dài & Hàng Đợi Batch TTS</span>
         </h2>
         <p className="text-xs sm:text-sm text-neutral-400 mt-1 max-w-2xl leading-relaxed">
-          Giải pháp xử lý các tài liệu, sách nói và kịch bản lớn. Tự động cắt câu theo dấu chấm phẩy, dấu câu thông minh để gửi qua EverAI mà không lo bị ngắt quãng hay lỗi vượt quá giới hạn ký tự.
+          Giải pháp xử lý các tài liệu, sách nói và kịch bản lớn. Tự động cắt câu theo dấu chấm phẩy, dấu câu thông minh để gửi qua Giọng Nói AI mà không lo bị ngắt quãng hay lỗi vượt quá giới hạn ký tự.
         </p>
 
         {/* Text Area */}
@@ -203,7 +202,7 @@ Khi xử lý các văn bản có dung lượng lớn, việc chia nhỏ nội du
               >
                 <option value={800}>800 ký tự (Đoạn ngắn)</option>
                 <option value={1500}>1500 ký tự (Khuyên dùng)</option>
-                <option value={2000}>2000 ký tự (Tiêu chuẩn EverAI)</option>
+                <option value={2000}>2000 ký tự (Tiêu chuẩn)</option>
                 <option value={3000}>3000 ký tự (Tối đa 1 lượt)</option>
               </select>
             </div>

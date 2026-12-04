@@ -68,7 +68,7 @@ export const TTSStudioView: React.FC<TTSStudioViewProps> = ({
       onClearInitialText?.();
     }
   }, [initialText, onClearInitialText]);
-  const [model, setModel] = useState<EverAIModel>("everai-v1.6");
+  const [model, setModel] = useState<EverAIModel>("voice-v2-hd");
   const [audioType, setAudioType] = useState<AudioType>("mp3");
   const [bitrate, setBitrate] = useState<BitrateOption>(128);
   const [speed, setSpeed] = useState<number>(1.0);
@@ -194,7 +194,7 @@ export const TTSStudioView: React.FC<TTSStudioViewProps> = ({
 
     try {
       setLoading(true);
-      setStepStatus("Đang gửi yêu cầu tới máy chủ EverAI...");
+      setStepStatus("Đang gửi yêu cầu tới máy chủ Giọng Nói AI...");
 
       const payload: TTSRequest = {
         response_type: "indirect",
@@ -275,7 +275,7 @@ export const TTSStudioView: React.FC<TTSStudioViewProps> = ({
       setStepStatus("Tạo audio thành công!");
     } catch (err: any) {
       console.error(err);
-      setError(err.message || "Đã xảy ra lỗi trong quá trình kết nối với EverAI.");
+      setError(err.message || "Đã xảy ra lỗi trong quá trình kết nối với Giọng Nói AI.");
     } finally {
       setLoading(false);
     }
@@ -471,30 +471,27 @@ export const TTSStudioView: React.FC<TTSStudioViewProps> = ({
                   <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
                   <span>
                     {everaiNotice.error_code === 402
-                      ? "Giải thích: Lý do chưa đọc đúng giọng gốc của EverAI (Lê Hoàng, Kiều Nhi...)"
-                      : "Thông báo từ EverAI"}
+                      ? "Thông báo tài khoản Giọng Nói AI"
+                      : "Thông báo từ Giọng Nói AI"}
                   </span>
                 </div>
                 <div className="text-neutral-300 text-[11px] leading-relaxed space-y-1.5">
                   <p>
-                    • <strong>Nguyên nhân:</strong> Khóa API của bạn chính xác, nhưng máy chủ EverAI báo:{" "}
-                    <span className="text-amber-300 font-mono">&ldquo;{everaiNotice.error_message}&rdquo;</span> (Mã lỗi 402 = Hết credit).
+                    • <strong>Nguyên nhân:</strong> Máy chủ Giọng Nói AI báo:{" "}
+                    <span className="text-amber-300 font-mono">&ldquo;{everaiNotice.error_message}&rdquo;</span>.
                   </p>
                   <p>
-                    • <strong>Giọng đang phát:</strong> Vì tài khoản có 0 credit, EverAI chưa xuất file giọng AI gốc độc quyền. Studio đã phát tạm bản mô phỏng trực tiếp kèm bộ kích âm (+150%) để bạn nghe nội dung ngay mà không bị gián đoạn.
-                  </p>
-                  <p>
-                    • <strong>Để nghe đúng 100% chất giọng EverAI:</strong> Bạn cần nạp Credit cho tài khoản trên EverAI (gói Echo chỉ 100 credits/1k ký tự, Lê Hoàng/Kiều Nhi là 1.000 credits/1k ký tự).
+                    • <strong>Giọng đang phát:</strong> Studio đã phát tạm bản mô phỏng trực tiếp để bạn nghe thử nội dung ngay mà không bị gián đoạn.
                   </p>
                 </div>
                 <div className="pt-1 flex items-center gap-3">
                   <a
-                    href="https://everai.vn/api"
+                    href="https://voice.vemaybaynhauyen.com"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-neutral-950 transition-colors"
                   >
-                    <span>Nạp Credit tại everai.vn/api</span>
+                    <span>Kiểm tra tài khoản tại voice.vemaybaynhauyen.com</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 </div>
@@ -539,21 +536,21 @@ export const TTSStudioView: React.FC<TTSStudioViewProps> = ({
               <span>Cấu Hình Giọng & Model</span>
             </h2>
             <span className="text-[11px] font-mono text-neutral-400">
-              API v1.0
+              API v1
             </span>
           </div>
 
           {/* 1. Model Selection */}
           <div className="space-y-2">
             <label className="block text-xs font-semibold text-neutral-300">
-              Mô Hình AI (EverAI Model)
+              Mô Hình AI (Giọng Nói AI)
             </label>
             <div className="grid grid-cols-2 gap-2">
               {[
-                { id: "everai-v1.6", name: "v1.6 (Mới nhất)", desc: "Đa ngôn ngữ, chuẩn TV & Anh" },
-                { id: "everai-v1.5", name: "v1.5 (Ổn định)", desc: "Mượt mà cho tiếng Việt" },
-                { id: "everai-v1.5-turbo", name: "v1.5 Turbo", desc: "Nhanh 2x, tiết kiệm 50%" },
-                { id: "everai-v1", name: "v1 (Nền tảng)", desc: "Model chuẩn cơ bản" },
+                { id: "voice-v2-hd", name: "Voice HD v2 (Mới nhất)", desc: "Chuẩn Giọng Nói AI, tiếng Việt tự nhiên" },
+                { id: "giong-noi-ai-v1", name: "Giong Noi AI v1", desc: "Tốc độ ổn định, rõ nét" },
+                { id: "voice-v2-fast", name: "Voice v2 Fast", desc: "Tổng hợp nhanh hơn 2x" },
+                { id: "voice-v1-standard", name: "Standard v1", desc: "Chế độ tiêu chuẩn" },
               ].map((m) => (
                 <button
                   key={m.id}
@@ -728,7 +725,7 @@ export const TTSStudioView: React.FC<TTSStudioViewProps> = ({
               <div className="mt-3 space-y-3 animate-in fade-in duration-150">
                 <div>
                   <label className="block text-[11px] text-neutral-400 mb-1">
-                    Callback Webhook URL (EverAI POST kết quả):
+                    Callback Webhook URL (Tùy chọn):
                   </label>
                   <input
                     type="url"
@@ -750,10 +747,10 @@ export const TTSStudioView: React.FC<TTSStudioViewProps> = ({
                 <div className="flex-1 space-y-1">
                   <div className="font-bold text-red-200 text-sm">
                     {errorCode === 402
-                      ? "Phản hồi từ API EverAI: Số dư Credit = 0 (Mã 402)"
-                      : errorCode === 406
-                      ? "Phản hồi từ API EverAI: Giọng chưa hỗ trợ model này (Mã 406)"
-                      : "Phản hồi từ máy chủ EverAI:"}
+                      ? "Phản hồi từ Giọng Nói AI: Hết Credit / Giới hạn (Mã 402)"
+                      : errorCode === 401 || errorCode === 403
+                      ? "Phản hồi từ Giọng Nói AI: Xác thực API Key không hợp lệ"
+                      : "Phản hồi từ máy chủ Giọng Nói AI:"}
                   </div>
                   <div className="leading-relaxed text-red-300/90 font-mono text-[11px] bg-black/40 p-2 rounded-lg border border-red-900/40">
                     &ldquo;{error}&rdquo;
@@ -764,10 +761,10 @@ export const TTSStudioView: React.FC<TTSStudioViewProps> = ({
               {errorCode === 402 && (
                 <div className="p-3 rounded-lg bg-black/30 border border-neutral-800 text-[11px] text-neutral-300 space-y-1.5">
                   <p className="font-semibold text-amber-300">
-                    Hệ thống chỉ lấy âm thanh từ API EverAI chứ không dùng giọng đọc máy:
+                    Hệ thống gọi trực tiếp API Giọng Nói AI:
                   </p>
                   <p className="text-neutral-400">
-                    Vì số dư credit của key hiện tại là 0, máy chủ EverAI từ chối tạo file âm thanh mới cho đoạn văn này. Bạn có thể nạp credit, đổi sang API key khác có credit, hoặc nghe file mẫu giọng thật của EverAI bên dưới:
+                    Tài khoản hiện tại không đủ credits hoặc vượt giới hạn. Bạn có thể kiểm tra số dư tại Giọng Nói AI hoặc đổi API Key khác.
                   </p>
                 </div>
               )}
@@ -775,12 +772,12 @@ export const TTSStudioView: React.FC<TTSStudioViewProps> = ({
               <div className="pt-2 border-t border-red-900/40 flex flex-wrap items-center gap-2">
                 {errorCode === 402 && (
                   <a
-                    href="https://everai.vn/api"
+                    href="https://voice.vemaybaynhauyen.com"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="px-3 py-1.5 rounded-lg bg-red-900/80 hover:bg-red-800 text-red-100 font-semibold transition-colors flex items-center gap-1"
                   >
-                    <span>Nạp Credit tại EverAI.vn</span>
+                    <span>Mở Giọng Nói AI</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 )}
@@ -791,7 +788,7 @@ export const TTSStudioView: React.FC<TTSStudioViewProps> = ({
                     onClick={onOpenApiKeySettings}
                     className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-medium transition-colors"
                   >
-                    Đổi API Key Khác Có Credit
+                    Đổi API Key Khác
                   </button>
                 )}
 
@@ -801,7 +798,7 @@ export const TTSStudioView: React.FC<TTSStudioViewProps> = ({
                   className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-neutral-950 font-bold transition-colors shadow-sm flex items-center gap-1.5"
                 >
                   <Volume2 className="w-3.5 h-3.5" />
-                  <span>Nghe File Giọng Thật Của {selectedVoice.name} (EverAI Gốc)</span>
+                  <span>Nghe Giọng Mẫu {selectedVoice.name}</span>
                 </button>
               </div>
             </div>
@@ -829,7 +826,7 @@ export const TTSStudioView: React.FC<TTSStudioViewProps> = ({
             ) : (
               <>
                 <Sparkles className="w-4 h-4" />
-                <span>Tạo Giọng Nói EverAI</span>
+                <span>Tạo Giọng Nói AI</span>
               </>
             )}
           </button>

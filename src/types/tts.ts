@@ -1,8 +1,12 @@
-export type EverAIModel =
+export type GiongNoiAiModel =
+  | "voice-v2-hd"
+  | "giong-noi-ai-v1"
   | "everai-v1.6"
   | "everai-v1.5"
   | "everai-v1.5-turbo"
   | "everai-v1";
+
+export type EverAIModel = GiongNoiAiModel;
 
 export type AudioType = "mp3" | "wav";
 

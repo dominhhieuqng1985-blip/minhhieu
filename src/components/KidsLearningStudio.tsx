@@ -79,19 +79,19 @@ const NATIVE_ENGLISH_VOICES: {
   {
     id: 'Kore',
     label: 'Cô Kore (Chuẩn Mỹ US)',
-    everAiFallbackId: 'en_female_emily_us',
+    everAiFallbackId: 'Adam',
     langCode: 'en-US',
   },
   {
     id: 'Puck',
     label: 'Thầy Puck (Chuẩn Mỹ US)',
-    everAiFallbackId: 'en_male_echo_default',
+    everAiFallbackId: 'Adam',
     langCode: 'en-US',
   },
   {
     id: 'Zephyr',
     label: 'Cô Zephyr (Chuẩn Anh UK)',
-    everAiFallbackId: 'en_female_elara_br',
+    everAiFallbackId: 'Adam',
     langCode: 'en-GB',
   },
 ];
@@ -110,7 +110,7 @@ interface StoredKidsProgress {
 }
 
 const STORAGE_KEY_KIDS_PROGRESS = 'minhhieu_kids_learning_progress_v1';
-const DEFAULT_LE_HOANG_NAM_VOICE_ID = 'vi_male_lehoang_mb';
+const DEFAULT_LE_HOANG_NAM_VOICE_ID = 'Minh Đức';
 
 function loadStoredProgress(): StoredKidsProgress {
   try {
@@ -344,17 +344,17 @@ function createDynamicMathQuestion(tier: SchoolTier): LearningQuestion {
 export const KidsLearningStudio: React.FC<KidsLearningStudioProps> = ({ onShowToast }) => {
   const initialProgress = useMemo(() => loadStoredProgress(), []);
 
-  // Load full Studio Giọng Nói voice catalog & default to Lê Hoàng Nam (vi_male_lehoang_mb)
+  // Load full Studio Giọng Nói voice catalog & default to Minh Đức / Giảng Đạo
   const studioVoices = useMemo<EverAiVoice[]>(() => getAllEverAiVoices(), []);
 
   const defaultLeHoangNamVoiceId = useMemo(() => {
     const customMatch = studioVoices.find((v) =>
-      v.name.toLowerCase().includes('lê hoàng nam')
+      v.name.toLowerCase().includes('minh đức') || v.name.toLowerCase().includes('lê hoàng')
     );
     if (customMatch) return customMatch.id;
     const stdMatch = studioVoices.find((v) => v.id === DEFAULT_LE_HOANG_NAM_VOICE_ID);
     if (stdMatch) return stdMatch.id;
-    return studioVoices[0]?.id || DEFAULT_LE_HOANG_NAM_VOICE_ID;
+    return studioVoices[0]?.id || 'Giảng Đạo';
   }, [studioVoices]);
 
   // Persistent Learner State
@@ -467,17 +467,14 @@ export const KidsLearningStudio: React.FC<KidsLearningStudioProps> = ({ onShowTo
     soundFx,
   ]);
 
-  // Resolve display label for active Vietnamese voice (explicitly showing "Lê Hoàng Nam" for vi_male_lehoang_mb)
+  // Resolve display label for active Vietnamese voice
   const activeVoiceDisplayName = useMemo(() => {
-    if (selectedVoiceId === DEFAULT_LE_HOANG_NAM_VOICE_ID) {
-      return 'Lê Hoàng Nam';
-    }
     const found = studioVoices.find((v) => v.id === selectedVoiceId);
-    if (!found) return 'Lê Hoàng Nam';
-    if (found.name === 'Lê Hoàng' && (found.gender === 'Nam' || found.id.includes('_male_'))) {
-      return 'Lê Hoàng Nam';
+    if (found) return found.name;
+    if (selectedVoiceId === DEFAULT_LE_HOANG_NAM_VOICE_ID || selectedVoiceId === 'vi_male_lehoang_mb') {
+      return 'Minh Đức';
     }
-    return found.name;
+    return selectedVoiceId || 'Giảng Đạo';
   }, [selectedVoiceId, studioVoices]);
 
   const activeEnVoiceMeta = useMemo(
@@ -506,7 +503,7 @@ export const KidsLearningStudio: React.FC<KidsLearningStudioProps> = ({ onShowTo
     };
   }, [stopSpeaking]);
 
-  // Fallback browser speech if EverAI network/credits are unavailable
+      // Fallback browser speech if Giọng Nói AI network/credits are unavailable
   const fallbackBrowserSpeak = useCallback(
     (text: string, runId: number) => {
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
@@ -597,7 +594,7 @@ export const KidsLearningStudio: React.FC<KidsLearningStudioProps> = ({ onShowTo
         const job = await createEverAiTtsJob({
           inputText: cleanText,
           voiceCode: selectedVoiceId,
-          modelId: 'everai-v1.6',
+          modelId: 'voice-v2-hd',
           audioType: 'mp3',
           bitrate: 128,
           speedRate,
@@ -744,13 +741,13 @@ export const KidsLearningStudio: React.FC<KidsLearningStudioProps> = ({ onShowTo
 
       if (speechRunIdRef.current !== currentRunId) return;
 
-      // Layer 2: EverAI Native English Voice Fallback
+      // Layer 2: Giọng Nói AI English Voice Fallback
       try {
         const apiKey = getStoredEverAiKey();
         const job = await createEverAiTtsJob({
           inputText: cleanText,
           voiceCode: activeEnVoiceMeta.everAiFallbackId,
-          modelId: 'everai-v1.6',
+          modelId: 'voice-v2-hd',
           audioType: 'mp3',
           bitrate: 128,
           speedRate: isSlow ? 0.8 : 1.0,

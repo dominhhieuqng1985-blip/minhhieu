@@ -71,7 +71,7 @@ export const VideoDubbingView: React.FC<VideoDubbingViewProps> = ({
 
   const [splitResult, setSplitResult] = useState<SplitPartsResult | null>(null);
   const [parts, setParts] = useState<VideoPartItem[]>([]);
-  const [selectedBatchVoice, setSelectedBatchVoice] = useState<string>("vi_male_nhanvatnam_default");
+  const [selectedBatchVoice, setSelectedBatchVoice] = useState<string>("Giảng Đạo");
 
   // Batch actions state
   const [isBatchTranscribing, setIsBatchTranscribing] = useState<boolean>(false);
@@ -108,7 +108,7 @@ export const VideoDubbingView: React.FC<VideoDubbingViewProps> = ({
   const [quickSynthText, setQuickSynthText] = useState<string>(
     "Chào các bạn, hôm nay tôi sẽ hướng dẫn các bạn cách lồng tiếng video chuẩn và hay nhất."
   );
-  const [dubVoiceCode, setDubVoiceCode] = useState<string>("vi_male_nhanvatnam_default");
+  const [dubVoiceCode, setDubVoiceCode] = useState<string>("Giảng Đạo");
   const [isQuickSynthing, setIsQuickSynthing] = useState<boolean>(false);
 
   // Merge options
@@ -393,7 +393,7 @@ export const VideoDubbingView: React.FC<VideoDubbingViewProps> = ({
 
     try {
       const voiceToUse = customVoice || targetPart.voiceCode || selectedBatchVoice;
-      const effectiveApiKey = customApiKey || localStorage.getItem("everai_custom_api_key") || "";
+      const effectiveApiKey = customApiKey || localStorage.getItem("casttube_gnoi_api_key_v1") || "";
       const res = await fetch("/api/video/dub-part", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -569,7 +569,7 @@ export const VideoDubbingView: React.FC<VideoDubbingViewProps> = ({
         body: JSON.stringify({
           input_text: quickSynthText.trim(),
           voice_code: dubVoiceCode,
-          model_id: "everai-v1.6",
+          model_id: "voice-v2-hd",
           audio_type: "mp3"
         })
       });
@@ -664,7 +664,7 @@ export const VideoDubbingView: React.FC<VideoDubbingViewProps> = ({
           timeSync,
           voiceVolume,
           bgVolume,
-          customApiKey: customApiKey || localStorage.getItem("everai_custom_api_key") || undefined
+          customApiKey: customApiKey || localStorage.getItem("casttube_gnoi_api_key_v1") || undefined
         })
       });
 
@@ -692,7 +692,7 @@ export const VideoDubbingView: React.FC<VideoDubbingViewProps> = ({
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-semibold">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Studio Lồng Tiếng Phim & Video Chuẩn AI EverAI</span>
+              <span>Studio Lồng Tiếng Phim & Video Giọng Nói AI</span>
             </div>
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight">
               Cắt Video 10 Phút & Lồng Tiếng Từng Phần

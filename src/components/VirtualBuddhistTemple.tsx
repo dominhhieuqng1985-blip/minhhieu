@@ -54,6 +54,7 @@ import { TempleMemberAuthModal } from './temple/TempleMemberAuthModal';
 import { HoaVienGatekeeperModal } from './temple/HoaVienGatekeeperModal';
 import { UniversalOfferingsStoreModal } from './temple/UniversalOfferingsStoreModal';
 import { RealisticBuddhaStatue3DModal } from './temple/RealisticBuddhaStatue3DModal';
+import { ArticleVideoCreator } from './video/ArticleVideoCreator';
 import {
   buddhistAudio,
   speakViaStudioVoiceApi,
@@ -115,7 +116,8 @@ type TempleTab =
   | 'tang-kinh-cac'
   | 'la-han'
   | 'cung-duong'
-  | 'luu-but';
+  | 'luu-but'
+  | 'tao-video-916';
 
 const STORAGE_KEY_MERIT = 'buddhist_temple_merit_points';
 const STORAGE_KEY_GUESTBOOK = 'buddhist_temple_guestbook';
@@ -170,12 +172,22 @@ export const VirtualBuddhistTemple: React.FC<VirtualBuddhistTempleProps> = ({
   const [isSceneExpanded, setIsSceneExpanded] = useState<boolean>(false);
 
   useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isSceneExpanded) {
+        setIsSceneExpanded(false);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isSceneExpanded]);
+
+  useEffect(() => {
     if (!simulateOverCapacity && onlineCount) {
       setVisitorCount(onlineCount);
     }
   }, [onlineCount, simulateOverCapacity]);
 
-  // Direct API Voice ID: Minh Hiếu Lễ Chùa (voice-ab888766-b59f-402b)
+  // Direct API Voice ID: Giảng Đạo (Giọng Nói AI - voice.vemaybaynhauyen.com)
   const selectedStudioVoiceId = MINH_HIEU_LE_CHUA_VOICE_ID;
 
   // Chú Tiểu NPC State
@@ -315,17 +327,7 @@ export const VirtualBuddhistTemple: React.FC<VirtualBuddhistTempleProps> = ({
   const [universalStoreTarget, setUniversalStoreTarget] = useState<string>('Chánh Điện Đại Bi Tự');
 
   const handleOpenHoaVien = () => {
-    const isUnlocked =
-      typeof window !== 'undefined' &&
-      (sessionStorage.getItem('hoavien_unlocked') === 'true' ||
-        localStorage.getItem('hoavien_unlocked') === 'true' ||
-        Boolean(currentMember));
-
-    if (isUnlocked) {
-      setActiveTab('hoa-vien-mo');
-    } else {
-      setIsHoaVienGateOpen(true);
-    }
+    setActiveTab('hoa-vien-mo');
   };
   const [isSyncingAllData, setIsSyncingAllData] = useState<boolean>(false);
 
@@ -749,7 +751,7 @@ export const VirtualBuddhistTemple: React.FC<VirtualBuddhistTempleProps> = ({
     });
   };
 
-  // Chú Tiểu NPC Speaking directly via API Voice Minh Hiếu Lễ Chùa (voice-ab888766-b59f-402b)
+  // Chú Tiểu NPC Speaking directly via Giọng Nói AI Voice (Giảng Đạo)
   const playNoviceApiSpeech = async (textToSpeak: string) => {
     setIsSpeaking(true);
     await speakViaStudioVoiceApi(textToSpeak, {
@@ -801,7 +803,7 @@ export const VirtualBuddhistTemple: React.FC<VirtualBuddhistTempleProps> = ({
     playNoviceApiSpeech(ans);
   };
 
-  // Direct API Sutra Chanting (voice-ab888766-b59f-402b + Mõ)
+  // Direct API Sutra Chanting (Giọng Nói AI - Giảng Đạo + Mõ)
   const handleToggleStudioSutraChant = async (sutra: SutraChant) => {
     if (isChantingStudioSutra) {
       stopSpeaking();
@@ -877,7 +879,7 @@ export const VirtualBuddhistTemple: React.FC<VirtualBuddhistTempleProps> = ({
   };
 
   // =========================================================================
-  // DHARMA TALK: DIRECT API VOICE MINH HIẾU LỄ CHÙA (voice-ab888766-b59f-402b)
+  // DHARMA TALK: DIRECT API VOICE GIẢNG ĐẠO (Giọng Nói AI)
   // =========================================================================
   const handlePlayMinhHieuVoice = async () => {
     if (minhHieuAudioUrl && audioPlayerRef.current) {
@@ -1460,12 +1462,16 @@ export const VirtualBuddhistTemple: React.FC<VirtualBuddhistTempleProps> = ({
       )}
 
       {/* 2. THREE.JS 3D/4D SANCTUARY HERO CANVAS WITH ALTAR ACTIONS & 3D WAYPOINTS */}
-      <section className={`relative w-full ${isSceneExpanded ? 'h-[85vh] min-h-[660px]' : 'h-[540px] sm:h-[620px] lg:h-[680px]'} bg-slate-950 overflow-hidden border-b border-amber-950/60 transition-all duration-300`}>
+      {/* 2. THREE.JS 3D/4D SANCTUARY HERO CANVAS WITH ALTAR ACTIONS & 3D WAYPOINTS */}
+      <section className={`${isSceneExpanded ? 'fixed inset-0 z-50 w-screen h-screen' : 'relative w-full h-[540px] sm:h-[620px] lg:h-[680px]'} bg-slate-950 overflow-hidden border-b border-amber-950/60 transition-all duration-300`}>
         <Temple3DCanvas
           timeOfDay={timeOfDay}
           isIncenseLit={isIncenseLit}
           isBellRinging={isBellRinging}
           selectedHallId={selectedHallId}
+          isExpanded={isSceneExpanded}
+          onToggleExpand={() => setIsSceneExpanded(!isSceneExpanded)}
+          onExitToMainPage={() => setIsSceneExpanded(false)}
           onSelectHall={(hall) => {
             setSelectedHallId(hall.id);
             if (TEMPLE_HALL_NOTES[hall.id]) {
@@ -1484,126 +1490,126 @@ export const VirtualBuddhistTemple: React.FC<VirtualBuddhistTempleProps> = ({
         {/* Overlay Ambient Vignette & Buddhist Lighting */}
         <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-slate-950 via-transparent to-slate-950/30" />
 
-        {/* 3D Scene Top Helper & Controls Bar */}
-        <div className="absolute top-4 left-4 right-4 z-20 pointer-events-none flex items-center justify-between gap-2">
-          <div className="bg-slate-950/80 backdrop-blur-md border border-amber-500/40 px-3 py-1.5 rounded-2xl text-[11px] text-amber-200 flex items-center gap-2 pointer-events-auto shadow-lg">
-            <Compass className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden sm:inline">Kéo chuột/vuốt để xoay 360°</span>
-            <span className="sm:hidden">Vuốt để xoay 3D</span>
-            <span className="text-amber-500/40">|</span>
-            <span className="text-amber-300 font-bold">Nhấn các mũi tên để di chuyển đến Chánh Điện</span>
-          </div>
+        {/* In Normal (Non-expanded) View: Top Helper & Controls Bar */}
+        {!isSceneExpanded && (
+          <>
+            <div className="absolute top-4 left-4 right-4 z-20 pointer-events-none flex items-center justify-between gap-2">
+              <div className="bg-slate-950/80 backdrop-blur-md border border-amber-500/40 px-3 py-1.5 rounded-2xl text-[11px] text-amber-200 flex items-center gap-2 pointer-events-auto shadow-lg">
+                <Compass className="w-3.5 h-3.5 text-amber-400" />
+                <span className="hidden sm:inline">Kéo chuột/vuốt để xoay 360°</span>
+                <span className="sm:hidden">Vuốt để xoay 3D</span>
+                <span className="text-amber-500/40">|</span>
+                <span className="text-amber-300 font-bold">Lăn chuột phóng to · Click vào đất để bước tới</span>
+              </div>
 
-          <div className="flex items-center gap-1.5 pointer-events-auto">
-            {/* Expand / Minimize 3D Viewport */}
-            <button
-              type="button"
-              onClick={() => setIsSceneExpanded(!isSceneExpanded)}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-1 shadow-lg transition-all"
-              title={isSceneExpanded ? 'Thu hẹp khung cảnh 3D' : 'Mở rộng khung cảnh 3D siêu đại'}
-            >
-              {isSceneExpanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-              <span className="hidden md:inline">{isSceneExpanded ? 'Thu Hẹp Khung' : 'Mở Rộng 3D'}</span>
-            </button>
-          </div>
-        </div>
+              <div className="flex items-center gap-1.5 pointer-events-auto">
+                <button
+                  type="button"
+                  onClick={() => setIsSceneExpanded(true)}
+                  className="px-2.5 py-1.5 rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-1 shadow-lg transition-all"
+                  title="Toàn màn hình chỉ có ngôi chùa 3D"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                  <span className="hidden md:inline">Toàn Màn Hình Chùa</span>
+                </button>
+              </div>
+            </div>
 
-        {/* 3D FLOATING DIRECTIONAL WAYPOINT ARROWS (Mũi tên điều hướng Chánh Điện) */}
-        {/* Top: Chánh Điện Tam Bảo */}
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-auto">
-          <button
-            type="button"
-            onMouseEnter={() => setHoveredHallNote(TEMPLE_HALL_NOTES['chanh-dien'])}
-            onClick={() => {
-              setSelectedHallId('chanh-dien');
-              setHoveredHallNote(TEMPLE_HALL_NOTES['chanh-dien']);
-            }}
-            className="group px-3 py-1.5 rounded-2xl bg-slate-950/85 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-400/60 shadow-xl shadow-amber-950/60 flex items-center gap-1.5 text-xs font-black transition-all active:scale-95"
-          >
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping group-hover:bg-slate-950" />
-            <span>⬆️</span>
-            <span>Chánh Điện Tam Bảo</span>
-            <span className="text-[10px] opacity-70 group-hover:opacity-100 hidden sm:inline">(Xem Chú Thích)</span>
-          </button>
-        </div>
+            {/* 3D FLOATING DIRECTIONAL WAYPOINT ARROWS (Mũi tên điều hướng Chánh Điện) */}
+            {/* Top: Chánh Điện Tam Bảo */}
+            <div className="absolute top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-auto">
+              <button
+                type="button"
+                onMouseEnter={() => setHoveredHallNote(TEMPLE_HALL_NOTES['chanh-dien'])}
+                onClick={() => {
+                  setSelectedHallId('chanh-dien');
+                  setHoveredHallNote(TEMPLE_HALL_NOTES['chanh-dien']);
+                }}
+                className="group px-3 py-1.5 rounded-2xl bg-slate-950/85 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-400/60 shadow-xl shadow-amber-950/60 flex items-center gap-1.5 text-xs font-black transition-all active:scale-95"
+              >
+                <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping group-hover:bg-slate-950" />
+                <span>⬆️</span>
+                <span>Chánh Điện Tam Bảo</span>
+                <span className="text-[10px] opacity-70 group-hover:opacity-100 hidden sm:inline">(Xem Chú Thích)</span>
+              </button>
+            </div>
 
-        {/* Left: Điện Bồ Tát Quán Thế Âm */}
-        <div className="absolute top-1/2 -translate-y-1/2 left-3 sm:left-6 z-20 pointer-events-auto">
-          <button
-            type="button"
-            onMouseEnter={() => setHoveredHallNote(TEMPLE_HALL_NOTES['dien-quan-am'])}
-            onClick={() => {
-              setSelectedHallId('dien-quan-am');
-              setHoveredHallNote(TEMPLE_HALL_NOTES['dien-quan-am']);
-            }}
-            className="group px-3 py-2 rounded-2xl bg-slate-950/85 hover:bg-teal-500 text-teal-300 hover:text-slate-950 border border-teal-400/60 shadow-xl shadow-teal-950/60 flex items-center gap-1.5 text-xs font-black transition-all active:scale-95"
-          >
-            <span>⬅️</span>
-            <span>🕊️ Quan Âm Các</span>
-          </button>
-        </div>
+            {/* Left: Điện Bồ Tát Quán Thế Âm */}
+            <div className="absolute top-1/2 -translate-y-1/2 left-3 sm:left-6 z-20 pointer-events-auto">
+              <button
+                type="button"
+                onMouseEnter={() => setHoveredHallNote(TEMPLE_HALL_NOTES['dien-quan-am'])}
+                onClick={() => {
+                  setSelectedHallId('dien-quan-am');
+                  setHoveredHallNote(TEMPLE_HALL_NOTES['dien-quan-am']);
+                }}
+                className="group px-3 py-2 rounded-2xl bg-slate-950/85 hover:bg-teal-500 text-teal-300 hover:text-slate-950 border border-teal-400/60 shadow-xl shadow-teal-950/60 flex items-center gap-1.5 text-xs font-black transition-all active:scale-95"
+              >
+                <span>⬅️</span>
+                <span>🕊️ Quan Âm Các</span>
+              </button>
+            </div>
 
-        {/* Right: Điện Bồ Tát Địa Tạng Vương */}
-        <div className="absolute top-1/2 -translate-y-1/2 right-3 sm:right-6 z-20 pointer-events-auto">
-          <button
-            type="button"
-            onMouseEnter={() => setHoveredHallNote(TEMPLE_HALL_NOTES['dien-dia-tang'])}
-            onClick={() => {
-              setSelectedHallId('dien-dia-tang');
-              setHoveredHallNote(TEMPLE_HALL_NOTES['dien-dia-tang']);
-            }}
-            className="group px-3 py-2 rounded-2xl bg-slate-950/85 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-400/60 shadow-xl shadow-amber-950/60 flex items-center gap-1.5 text-xs font-black transition-all active:scale-95"
-          >
-            <span>⚜️ U Minh Điện (Địa Tạng)</span>
-            <span>➡️</span>
-          </button>
-        </div>
+            {/* Right: Điện Bồ Tát Địa Tạng Vương */}
+            <div className="absolute top-1/2 -translate-y-1/2 right-3 sm:right-6 z-20 pointer-events-auto">
+              <button
+                type="button"
+                onMouseEnter={() => setHoveredHallNote(TEMPLE_HALL_NOTES['dien-dia-tang'])}
+                onClick={() => {
+                  setSelectedHallId('dien-dia-tang');
+                  setHoveredHallNote(TEMPLE_HALL_NOTES['dien-dia-tang']);
+                }}
+                className="group px-3 py-2 rounded-2xl bg-slate-950/85 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-400/60 shadow-xl shadow-amber-950/60 flex items-center gap-1.5 text-xs font-black transition-all active:scale-95"
+              >
+                <span>⚜️ U Minh Điện (Địa Tạng)</span>
+                <span>➡️</span>
+              </button>
+            </div>
 
-        {/* Top-Right: Cổng Vào Hoa Viên Khu Mộ 3D */}
-        <div className="absolute top-16 right-4 sm:right-8 z-20 pointer-events-auto">
-          <button
-            type="button"
-            onMouseEnter={() => setHoveredHallNote(TEMPLE_HALL_NOTES['hoa-vien-mo'])}
-            onClick={() => {
-              setSelectedHallId('hoa-vien-mo');
-              setHoveredHallNote(TEMPLE_HALL_NOTES['hoa-vien-mo']);
-            }}
-            className="group px-3 py-1.5 rounded-2xl bg-gradient-to-r from-amber-950/80 to-slate-950/85 hover:from-amber-500 hover:to-yellow-500 text-amber-300 hover:text-slate-950 border border-amber-500/70 shadow-xl flex items-center gap-1.5 text-xs font-black transition-all active:scale-95"
-          >
-            <span>↗️</span>
-            <span>🪦 Hoa Viên 3D 🔒</span>
-          </button>
-        </div>
+            {/* Top-Right: Cổng Vào Hoa Viên Khu Mộ 3D */}
+            <div className="absolute top-16 right-4 sm:right-8 z-20 pointer-events-auto">
+              <button
+                type="button"
+                onMouseEnter={() => setHoveredHallNote(TEMPLE_HALL_NOTES['hoa-vien-mo'])}
+                onClick={handleOpenHoaVien}
+                className="group px-3 py-1.5 rounded-2xl bg-gradient-to-r from-amber-950/80 to-slate-950/85 hover:from-amber-500 hover:to-yellow-500 text-amber-300 hover:text-slate-950 border border-amber-500/70 shadow-xl flex items-center gap-1.5 text-xs font-black transition-all active:scale-95"
+              >
+                <span>↗️</span>
+                <span>🪦 Hoa Viên Khu Mộ 3D</span>
+              </button>
+            </div>
 
-        {/* Bottom-Left: Pháp Đường Giảng Đạo */}
-        <div className="absolute bottom-28 left-4 sm:left-8 z-20 pointer-events-auto hidden md:block">
-          <button
-            type="button"
-            onMouseEnter={() => setHoveredHallNote(TEMPLE_HALL_NOTES['giang-dao'])}
-            onClick={() => {
-              setHoveredHallNote(TEMPLE_HALL_NOTES['giang-dao']);
-            }}
-            className="group px-3 py-1.5 rounded-2xl bg-slate-950/85 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/50 shadow-xl flex items-center gap-1.5 text-xs font-black transition-all active:scale-95"
-          >
-            <span>↙️</span>
-            <span>🎙️ Pháp Đường</span>
-          </button>
-        </div>
+            {/* Bottom-Left: Pháp Đường Giảng Đạo */}
+            <div className="absolute bottom-28 left-4 sm:left-8 z-20 pointer-events-auto hidden md:block">
+              <button
+                type="button"
+                onMouseEnter={() => setHoveredHallNote(TEMPLE_HALL_NOTES['giang-dao'])}
+                onClick={() => {
+                  setHoveredHallNote(TEMPLE_HALL_NOTES['giang-dao']);
+                }}
+                className="group px-3 py-1.5 rounded-2xl bg-slate-950/85 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/50 shadow-xl flex items-center gap-1.5 text-xs font-black transition-all active:scale-95"
+              >
+                <span>↙️</span>
+                <span>🎙️ Pháp Đường</span>
+              </button>
+            </div>
 
-        {/* Bottom-Right: Tàng Kinh Các */}
-        <div className="absolute bottom-28 right-4 sm:right-8 z-20 pointer-events-auto hidden md:block">
-          <button
-            type="button"
-            onMouseEnter={() => setHoveredHallNote(TEMPLE_HALL_NOTES['tang-kinh-cac'])}
-            onClick={() => {
-              setHoveredHallNote(TEMPLE_HALL_NOTES['tang-kinh-cac']);
-            }}
-            className="group px-3 py-1.5 rounded-2xl bg-slate-950/85 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/50 shadow-xl flex items-center gap-1.5 text-xs font-black transition-all active:scale-95"
-          >
-            <span>📜 Tàng Kinh Các</span>
-            <span>↘️</span>
-          </button>
-        </div>
+            {/* Bottom-Right: Tàng Kinh Các */}
+            <div className="absolute bottom-28 right-4 sm:right-8 z-20 pointer-events-auto hidden md:block">
+              <button
+                type="button"
+                onMouseEnter={() => setHoveredHallNote(TEMPLE_HALL_NOTES['tang-kinh-cac'])}
+                onClick={() => {
+                  setHoveredHallNote(TEMPLE_HALL_NOTES['tang-kinh-cac']);
+                }}
+                className="group px-3 py-1.5 rounded-2xl bg-slate-950/85 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/50 shadow-xl flex items-center gap-1.5 text-xs font-black transition-all active:scale-95"
+              >
+                <span>📜 Tàng Kinh Các</span>
+                <span>↘️</span>
+              </button>
+            </div>
+          </>
+        )}
 
         {/* POPOVER EXPLANATORY NOTE MODAL (Khi rê chuột hoặc nhấn vào các nút chánh điện) */}
         {hoveredHallNote && (
@@ -2033,6 +2039,20 @@ export const VirtualBuddhistTemple: React.FC<VirtualBuddhistTempleProps> = ({
           >
             <span>✍️</span>
             <span>Sổ Lưu Bút Thập Phương</span>
+          </button>
+
+          {/* TAB: DỰNG VIDEO 9:16 TỪ BÀI BÁO (SHORTS / TIKTOK / REELS) */}
+          <button
+            type="button"
+            onClick={() => setActiveTab('tao-video-916')}
+            className={`px-3.5 py-2 rounded-2xl text-xs font-bold whitespace-nowrap flex items-center gap-2 transition-all ${
+              activeTab === 'tao-video-916'
+                ? 'bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 text-white font-black shadow-lg shadow-red-600/30'
+                : 'bg-red-950/40 text-red-300 hover:text-white border border-red-500/40'
+            }`}
+          >
+            <span>🎬</span>
+            <span>Dựng Video 9:16 (Báo &amp; Đồ Họa)</span>
           </button>
         </div>
       </section>
@@ -4022,7 +4042,15 @@ export const VirtualBuddhistTemple: React.FC<VirtualBuddhistTempleProps> = ({
             onAddMeritPoints={addMerit}
             onChantSutra={(sutra) => handleJumpToSutra(sutra, 'youtube')}
             onShowToast={onShowToast}
+            onBackToTemple={() => setActiveTab('chanh-dien')}
           />
+        )}
+
+        {/* ========================================================================= */}
+        {/* TAB DỰNG VIDEO 9:16 TỪ BÀI BÁO (SHORTS / TIKTOK / REELS) */}
+        {/* ========================================================================= */}
+        {activeTab === 'tao-video-916' && (
+          <ArticleVideoCreator onShowToast={onShowToast} />
         )}
       </main>
 

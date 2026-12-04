@@ -58,8 +58,8 @@ export const EverAiProxyModal: React.FC<EverAiProxyModalProps> = ({
   if (!isOpen) return null;
 
   // Cloudflare Worker Script Code
-  const cloudflareWorkerCode = `// Cloudflare Worker Reverse Proxy cho EverAI TTS
-// Giúp vượt qua lỗi CORS 405 Method Not Allowed trên GitHub Pages
+  const cloudflareWorkerCode = `// Cloudflare Worker Reverse Proxy cho Giọng Nói AI (voice.vemaybaynhauyen.com)
+// Giúp vượt qua lỗi CORS khi gọi từ GitHub Pages tĩnh
 export default {
   async fetch(request) {
     // 1. Xử lý preflight CORS OPTIONS từ trình duyệt
@@ -69,31 +69,38 @@ export default {
         headers: {
           "Access-Control-Allow-Origin": "*",
           "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type, Authorization",
+          "Access-Control-Allow-Headers": "Content-Type, Authorization, X-API-Key",
           "Access-Control-Max-Age": "86400",
         },
       });
     }
 
     const url = new URL(request.url);
-    // Health check endpoint
     if (url.pathname === "/api/health" || url.pathname === "/api/everai/health") {
-      return new Response(JSON.stringify({ status: "ok", service: "EverAI Cloudflare Proxy" }), {
+      return new Response(JSON.stringify({ status: "ok", service: "Giong Noi AI Cloudflare Proxy" }), {
         status: 200,
         headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
       });
     }
 
-    // 2. Chuyển tiếp tới máy chủ EverAI
-    let target = "https://www.everai.vn/api/v1/tts";
-    if (url.pathname.includes("/tts/")) {
-      const id = url.pathname.split("/tts/")[1];
-      target = \`https://www.everai.vn/api/v1/tts/\${id}\`;
+    // 2. Chuyển tiếp tới máy chủ voice.vemaybaynhauyen.com
+    let upstreamPath = url.pathname;
+    if (upstreamPath.startsWith("/api/tts/voices")) upstreamPath = "/api/v1/voices";
+    else if (upstreamPath.startsWith("/api/tts/me")) upstreamPath = "/member-api/me";
+    else if (upstreamPath.startsWith("/api/tts/audio/")) {
+      const id = upstreamPath.split("/api/tts/audio/")[1];
+      upstreamPath = \`/member-api/tts/\${id}/audio\`;
+    } else if (upstreamPath.startsWith("/api/tts/jobs/")) {
+      const id = upstreamPath.split("/api/tts/jobs/")[1];
+      upstreamPath = \`/member-api/tts/\${id}\`;
+    } else if (upstreamPath.startsWith("/api/tts/jobs")) {
+      upstreamPath = "/member-api/tts";
     }
+    const target = \`https://voice.vemaybaynhauyen.com\${upstreamPath}\${url.search}\`;
 
     const modifiedHeaders = new Headers(request.headers);
-    modifiedHeaders.set("Host", "www.everai.vn");
-    modifiedHeaders.set("Origin", "https://www.everai.vn");
+    modifiedHeaders.set("Host", "voice.vemaybaynhauyen.com");
+    modifiedHeaders.set("Origin", "https://voice.vemaybaynhauyen.com");
 
     try {
       const response = await fetch(target, {
@@ -104,7 +111,7 @@ export default {
 
       const resHeaders = new Headers(response.headers);
       resHeaders.set("Access-Control-Allow-Origin", "*");
-      resHeaders.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+      resHeaders.set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-Key");
 
       return new Response(response.body, {
         status: response.status,
@@ -186,7 +193,7 @@ export default {
                 </span>
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Giải pháp máy chủ proxy chuyển tiếp request EverAI để bảo mật API key và vượt lỗi CORS
+                Giải pháp máy chủ proxy chuyển tiếp request Giọng Nói AI (voice.vemaybaynhauyen.com) bảo mật API key
               </p>
             </div>
           </div>
@@ -204,10 +211,10 @@ export default {
           <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
           <div className="space-y-1 text-slate-300">
             <div className="font-semibold text-amber-300">
-              Vì sao xuất hiện lỗi 405 Method Not Allowed trên GitHub Pages?
+              Vì sao cần Backend Proxy khi chạy trên GitHub Pages?
             </div>
             <p className="text-[11px] text-slate-300/90 leading-relaxed">
-              Trình duyệt khi gửi kèm header <code className="text-amber-200 bg-amber-950/60 px-1 py-0.5 rounded">Authorization: Bearer</code> và <code className="text-amber-200 bg-amber-950/60 px-1 py-0.5 rounded">Content-Type: application/json</code> bắt buộc phải gửi phương thức <strong className="text-white">OPTIONS</strong> kiểm tra trước (preflight). Máy chủ EverAI không hỗ trợ OPTIONS nên trả về <strong className="text-red-400">405</strong> và chặn request POST tiếp theo. GitHub Pages lại là máy chủ tĩnh nên không tự chạy Node.js server được.
+              Trình duyệt khi gửi kèm header <code className="text-amber-200 bg-amber-950/60 px-1 py-0.5 rounded">X-API-Key</code> và <code className="text-amber-200 bg-amber-950/60 px-1 py-0.5 rounded">Content-Type: application/json</code> sẽ thực hiện preflight CORS. GitHub Pages là máy chủ tĩnh nên cần Backend Node.js hoặc Cloudflare Worker đứng giữa chuyển tiếp an toàn tới <code className="text-amber-200 bg-amber-950/60 px-1 py-0.5 rounded">voice.vemaybaynhauyen.com</code> và giữ bí mật khóa <code className="text-amber-200 bg-amber-950/60 px-1 py-0.5 rounded">GNAI_API_KEY</code>.
             </p>
           </div>
         </div>
@@ -334,7 +341,7 @@ export default {
                     </div>
                   </li>
                   <li>
-                    Thêm biến môi trường <code className="text-amber-300 font-mono">EVERAI_API_KEY</code> (mã key của bạn).
+                    Thêm biến môi trường <code className="text-amber-300 font-mono">GNAI_API_KEY</code> (khóa <code>gnai_...</code> của bạn).
                   </li>
                   <li>
                     Sau khi Render build xong, copy URL (ví dụ: <code className="text-amber-200">https://casttube-backend.onrender.com</code>) dán vào ô trên và bấm <strong>Lưu Cấu Hình</strong>!
@@ -349,7 +356,7 @@ export default {
               <div className="p-3.5 bg-blue-950/30 border border-blue-800/50 rounded-xl text-blue-200 text-xs leading-relaxed flex items-start gap-2.5">
                 <Zap className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
                 <div>
-                  <strong>Cloudflare Worker:</strong> Miễn phí 100.000 requests/ngày, thiết lập chưa đầy 1 phút. Worker sẽ tự động trả về <strong>200 OK cho preflight OPTIONS</strong> và chuyển tiếp POST sang EverAI mà không bao giờ gặp lỗi CORS 405!
+                  <strong>Cloudflare Worker:</strong> Miễn phí 100.000 requests/ngày, thiết lập chưa đầy 1 phút. Worker sẽ tự động trả về <strong>200 OK cho preflight OPTIONS</strong> và chuyển tiếp POST/GET sang Giọng Nói AI mà không bao giờ gặp lỗi CORS!
                 </div>
               </div>
 
@@ -379,7 +386,7 @@ export default {
                 <ol className="list-decimal list-inside space-y-1">
                   <li>Truy cập <a href="https://dash.cloudflare.com" target="_blank" rel="noreferrer" className="text-amber-400 underline">dash.cloudflare.com</a> → Chọn <strong>Workers & Pages</strong> → <strong>Create Worker</strong>.</li>
                   <li>Xóa mã mặc định, dán mã ở trên vào và bấm <strong>Deploy</strong>.</li>
-                  <li>Copy URL của Worker (ví dụ: <code className="text-amber-300">https://everai-proxy.abc.workers.dev</code>), chuyển về Tab 1 dán vào và bấm <strong>Lưu URL</strong>!</li>
+                  <li>Copy URL của Worker (ví dụ: <code className="text-amber-300">https://gnoi-proxy.abc.workers.dev</code>), chuyển về Tab 1 dán vào và bấm <strong>Lưu URL</strong>!</li>
                 </ol>
               </div>
             </div>
