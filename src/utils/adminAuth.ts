@@ -1,4 +1,4 @@
-import { getApiBaseUrl, hasBackend } from './api';
+import { fetchApiWithFallback, hasBackend, resolveApiEndpoint } from './api';
 
 /**
  * Hệ thống bảo vệ & xác thực Quản trị viên (Admin RBAC) tích hợp Neon PostgreSQL
@@ -153,11 +153,10 @@ export async function verifyAdminSessionRemote(): Promise<{
     };
   }
 
-  const apiBase = getApiBaseUrl() || '/api/';
   const token = getAdminToken();
 
   try {
-    const resp = await fetch(`${apiBase}admin/session`, {
+    const resp = await fetchApiWithFallback(resolveApiEndpoint('admin/session'), {
       method: 'GET',
       headers: {
         Accept: 'application/json',
@@ -225,9 +224,8 @@ export async function authenticateAdmin(
     };
   }
 
-  const apiBase = getApiBaseUrl() || '/api/';
   try {
-    const resp = await fetch(`${apiBase}admin/login`, {
+    const resp = await fetchApiWithFallback(resolveApiEndpoint('admin/login'), {
       method: 'POST',
       mode: 'cors',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -310,8 +308,7 @@ export function adminLogout(allDevices = false): void {
   }
 
   if (token && hasBackend()) {
-    const apiBase = getApiBaseUrl() || '/api/';
-    fetch(`${apiBase}admin/logout`, {
+    fetchApiWithFallback(resolveApiEndpoint('admin/logout'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -344,9 +341,8 @@ export async function changeAdminPassword(
     };
   }
 
-  const apiBase = getApiBaseUrl() || '/api/';
   try {
-    const resp = await fetch(`${apiBase}admin/change-password`, {
+    const resp = await fetchApiWithFallback(resolveApiEndpoint('admin/change-password'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

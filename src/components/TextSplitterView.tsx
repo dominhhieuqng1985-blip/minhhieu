@@ -16,6 +16,7 @@ import { splitText } from "../utils/textSplitter";
 import { VIETNAMESE_VOICES } from "../data/voices";
 import { generateSrtFromText, downloadFile } from "../utils/srt";
 import { safeParseJson } from "../utils/apiHelper";
+import { fetchApiWithFallback, resolveApiEndpoint, resolveBackendAssetUrl } from "../utils/api";
 
 interface TextSplitterViewProps {
   currentVoiceCode: string;
@@ -88,14 +89,16 @@ Khi xử lý các văn bản có dung lượng lớn, việc chia nhỏ nội du
         custom_api_key: customApiKey,
       };
 
-      const res = await fetch("/api/tts", {
+      const res = await fetchApiWithFallback(resolveApiEndpoint("tts"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
 
       const data = await safeParseJson(res);
-      const spokenFallback = `/api/tts/voice-sample?text=${encodeURIComponent(chunk.text.slice(0, 180))}&lang=vi`;
+      const spokenFallback = resolveApiEndpoint(
+        `tts/voice-sample?text=${encodeURIComponent(chunk.text.slice(0, 180))}&lang=vi&voice_code=${encodeURIComponent(currentVoiceCode)}`
+      );
       const srt = generateSrtFromText(chunk.text, undefined, currentSpeed);
 
       if (!res.ok || data.status !== 1) {
@@ -117,7 +120,7 @@ Khi xử lý các văn bản có dung lượng lớn, việc chia nhỏ nội du
       }
 
       const result = data.result;
-      const audioUrl = result.audio_link || spokenFallback;
+      const audioUrl = resolveBackendAssetUrl(result.audio_link) || spokenFallback;
 
       setChunks((prev) =>
         prev.map((c) =>

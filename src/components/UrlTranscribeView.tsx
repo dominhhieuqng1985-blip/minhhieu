@@ -30,6 +30,7 @@ import { TranscribeResult } from "../types/stt";
 import { DubbedVideoResult } from "../types/video";
 import { safeParseJson } from "../utils/apiHelper";
 import { uploadFileInChunks } from "../utils/chunkedUpload";
+import { fetchApiWithFallback, resolveApiEndpoint, resolveBackendAssetUrl } from "../utils/api";
 
 export type TranscribeTab = "vietnamese" | "original" | "srt_vi" | "srt_orig" | "bilingual";
 
@@ -146,7 +147,7 @@ export const UrlTranscribeView: React.FC<UrlTranscribeViewProps> = ({
     }, 2800);
 
     try {
-      const response = await fetch("/api/stt/transcribe", {
+      const response = await fetchApiWithFallback(resolveApiEndpoint("stt/transcribe"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -207,7 +208,7 @@ export const UrlTranscribeView: React.FC<UrlTranscribeViewProps> = ({
 
       setLoadingStep(`AI đang tách luồng âm thanh và nhận diện giọng nói chuẩn xác...`);
 
-      const res = await fetch("/api/stt/transcribe-file", {
+      const res = await fetchApiWithFallback(resolveApiEndpoint("stt/transcribe-file"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -290,7 +291,7 @@ export const UrlTranscribeView: React.FC<UrlTranscribeViewProps> = ({
     reader.onload = async () => {
       try {
         const base64Data = reader.result as string;
-        const res = await fetch("/api/stt/transcribe-file", {
+        const res = await fetchApiWithFallback(resolveApiEndpoint("stt/transcribe-file"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -334,7 +335,7 @@ export const UrlTranscribeView: React.FC<UrlTranscribeViewProps> = ({
       const srcText = currentResult.originalText || currentResult.text;
       const srcSegments = currentResult.originalSegments || currentResult.segments;
 
-      const res = await fetch("/api/stt/detect-and-translate", {
+      const res = await fetchApiWithFallback(resolveApiEndpoint("stt/detect-and-translate"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -416,7 +417,7 @@ export const UrlTranscribeView: React.FC<UrlTranscribeViewProps> = ({
     setVoiceGenError(null);
     setGeneratedAudioUrl(null);
     try {
-      const response = await fetch("/api/tts", {
+      const response = await fetchApiWithFallback(resolveApiEndpoint("tts"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -434,7 +435,7 @@ export const UrlTranscribeView: React.FC<UrlTranscribeViewProps> = ({
       if (!response.ok || data.status !== 1 || !data.result?.audio_link) {
         throw new Error(data.error_message || "Không thể tạo giọng nói từ nội dung này.");
       }
-      setGeneratedAudioUrl(data.result.audio_link);
+      setGeneratedAudioUrl(resolveBackendAssetUrl(data.result.audio_link));
     } catch (err: any) {
       setVoiceGenError(err.message || "Lỗi tạo giọng nói.");
     } finally {
@@ -457,7 +458,7 @@ export const UrlTranscribeView: React.FC<UrlTranscribeViewProps> = ({
     setMergedVideoResult(null);
 
     try {
-      const res = await fetch("/api/video/merge-audio", {
+      const res = await fetchApiWithFallback(resolveApiEndpoint("video/merge-audio"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

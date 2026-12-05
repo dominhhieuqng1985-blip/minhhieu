@@ -1,3 +1,5 @@
+import { resolveApiEndpoint } from './api';
+
 /**
  * VAST 2.0 / 3.0 / 4.0 In-Stream Video Ad Parser & Tracker
  * Primary Adcash VAST Tag (Zone 12358098):
@@ -203,7 +205,7 @@ async function fetchVastXmlString(tagUrl: string, timeoutMs = 3500): Promise<str
       const proxyController = new AbortController();
       const proxyTimer = setTimeout(() => proxyController.abort(), 2500);
       const proxyRes = await fetch(
-        `/api/vast-proxy?url=${encodeURIComponent(expandedUrl)}`,
+        resolveApiEndpoint(`vast-proxy?url=${encodeURIComponent(expandedUrl)}`),
         {
           cache: 'no-store',
           signal: proxyController.signal,

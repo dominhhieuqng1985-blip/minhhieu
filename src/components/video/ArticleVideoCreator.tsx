@@ -51,6 +51,11 @@ import {
   STUDIO_VOICES_UPDATED_EVENT,
   EverAiVoice,
 } from '../../utils/everai';
+import {
+  fetchApiWithFallback,
+  resolveApiEndpoint,
+  resolveBackendAssetUrl,
+} from '../../utils/api';
 
 export type GraphicType = 'chart' | 'list' | 'timeline' | 'diagram' | 'comparison' | 'big_number';
 export type VideoTheme = 'tin-tuc' | 'doi-song' | 'cong-nghe' | 'the-thao';
@@ -150,11 +155,14 @@ function toProxiedCanvasUrl(rawUrl?: string): string {
   if (!rawUrl) return '';
   const trimmed = rawUrl.trim();
   if (!trimmed) return '';
-  if (trimmed.startsWith('data:') || trimmed.startsWith('blob:') || trimmed.startsWith('/api/')) {
+  if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
     return trimmed;
   }
+  if (trimmed.startsWith('/api/')) {
+    return resolveBackendAssetUrl(trimmed);
+  }
   if (/^https?:\/\//i.test(trimmed)) {
-    return `/api/article-to-video/proxy-image?url=${encodeURIComponent(trimmed)}`;
+    return resolveApiEndpoint(`article-to-video/proxy-image?url=${encodeURIComponent(trimmed)}`);
   }
   return trimmed;
 }
@@ -465,7 +473,7 @@ export const ArticleVideoCreator: React.FC<ArticleVideoCreatorProps> = ({
 
     setIsSyncingSettings(true);
     try {
-      const res = await fetch('/api/article-to-video/settings', {
+      const res = await fetchApiWithFallback(resolveApiEndpoint('article-to-video/settings'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -526,7 +534,7 @@ export const ArticleVideoCreator: React.FC<ArticleVideoCreatorProps> = ({
     } catch {}
 
     // 3. Hydrate from Neon PostgreSQL Data
-    fetch('/api/article-to-video/settings')
+    fetchApiWithFallback(resolveApiEndpoint('article-to-video/settings'))
       .then((r) => r.json())
       .then((res) => {
         const c = res?.config;
@@ -699,7 +707,7 @@ export const ArticleVideoCreator: React.FC<ArticleVideoCreatorProps> = ({
 
     setIsExtracting(true);
     try {
-      const res = await fetch('/api/article-to-video/extract-article', {
+      const res = await fetchApiWithFallback(resolveApiEndpoint('article-to-video/extract-article'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

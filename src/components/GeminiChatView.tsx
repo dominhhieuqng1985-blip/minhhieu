@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { safeParseJson } from "../utils/apiHelper";
 import { callGeminiDirectClient } from "../utils/geminiClient";
+import { fetchApiWithFallback, resolveApiEndpoint } from "../utils/api";
 
 export type ChatPersona = "general" | "scriptwriter" | "musician" | "image_director" | "editor";
 
@@ -216,7 +217,7 @@ export const GeminiChatView: React.FC<GeminiChatViewProps> = ({
             headers["x-gemini-api-key"] = customGeminiKey.trim();
           }
 
-          const res = await fetch("/api/ai/chat", {
+          const res = await fetchApiWithFallback(resolveApiEndpoint("ai/chat"), {
             method: "POST",
             headers,
             body: JSON.stringify({

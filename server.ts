@@ -368,6 +368,10 @@ async function resolveVoiceApiKey(req?: express.Request): Promise<string> {
       return token;
     }
   }
+  const bodyKey = req ? String(req.body?.custom_api_key || req.body?.customApiKey || '').trim() : '';
+  if (bodyKey && bodyKey.startsWith('gnai_') && bodyKey.length >= 12) {
+    return bodyKey;
+  }
   try {
     const runtimeKeys = await getRuntimeApiKeysFromNeon();
     const dbKey = runtimeKeys.gnaiApiKey || runtimeKeys.everaiApiKey || '';
@@ -488,37 +492,51 @@ function resolveRequestedVoiceName(
   return requested;
 }
 
+const completedTtsAudioCache = new Map<string, { jobId: string; buffer: Buffer; contentType: string; expiresAt: number }>();
+
+function getTtsCacheKey(voice: string, text: string): string {
+  return `${voice.trim().toLowerCase()}::${text.trim()}`;
+}
+
 async function createUpstreamTtsJob(
   apiKey: string,
   text: string,
-  voice: string
+  voice: string,
+  maxBusyRetries = 4
 ): Promise<{
   ok: boolean;
   statusCode: number;
   data: any;
 }> {
-  const upstreamRes = await fetch(`${VOICE_API_BASE}/member-api/tts`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-API-Key': apiKey,
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      text: text.slice(0, 9900),
-      voice,
-    }),
-    signal: AbortSignal.timeout(15000),
-  });
+  for (let attempt = 0; attempt <= maxBusyRetries; attempt++) {
+    const upstreamRes = await fetch(`${VOICE_API_BASE}/member-api/tts`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-API-Key': apiKey,
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        text: text.slice(0, 9900),
+        voice,
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
 
-  const textData = await upstreamRes.text();
-  let data: any;
-  try {
-    data = JSON.parse(textData);
-  } catch {
-    data = { ok: false, error: textData || `HTTP ${upstreamRes.status}` };
+    const textData = await upstreamRes.text();
+    let data: any;
+    try {
+      data = JSON.parse(textData);
+    } catch {
+      data = { ok: false, error: textData || `HTTP ${upstreamRes.status}` };
+    }
+    if (upstreamRes.status === 429 && attempt < maxBusyRetries) {
+      await new Promise((r) => setTimeout(r, 4000));
+      continue;
+    }
+    return { ok: upstreamRes.ok && data?.ok !== false, statusCode: upstreamRes.status, data };
   }
-  return { ok: upstreamRes.ok && data?.ok !== false, statusCode: upstreamRes.status, data };
+  return { ok: false, statusCode: 429, data: { ok: false, error: 'Hệ thống Giọng Nói AI đang xử lý tác vụ trước, vui lòng thử lại sau vài giây.' } };
 }
 
 async function getUpstreamTtsJobStatus(apiKey: string, jobId: string): Promise<{
@@ -763,6 +781,23 @@ app.post(['/api/tts', '/minhhieu/api/tts'], async (req, res) => {
     }
     const catalog = await fetchVoiceCatalogFromUpstream();
     const requestedVoice = resolveRequestedVoiceName(req.body?.voice ?? req.body?.voice_code, catalog);
+    const cacheKey = getTtsCacheKey(requestedVoice, rawText);
+    const cachedHit = completedTtsAudioCache.get(cacheKey);
+    if (cachedHit && cachedHit.expiresAt > Date.now()) {
+      return res.json({
+        ok: true,
+        status: 1,
+        job_id: cachedHit.jobId,
+        result: {
+          request_id: cachedHit.jobId,
+          characters: rawText.length,
+          voice_code: requestedVoice,
+          status: 'done',
+          progress: 100,
+          audio_link: `/api/tts/audio/${encodeURIComponent(cachedHit.jobId)}`,
+        },
+      });
+    }
 
     const created = await createUpstreamTtsJob(apiKey, rawText, requestedVoice);
     if (!created.ok || !created.data?.job_id) {
@@ -774,9 +809,9 @@ app.post(['/api/tts', '/minhhieu/api/tts'], async (req, res) => {
     }
 
     const jobId = String(created.data.job_id);
-    const deadline = Date.now() + 90000;
+    const deadline = Date.now() + 140000;
     while (Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, 1500));
+      await new Promise((r) => setTimeout(r, 2000));
       const polled = await getUpstreamTtsJobStatus(apiKey, jobId);
       if (!polled.ok) continue;
       const st = String(polled.data?.status || '').toLowerCase();

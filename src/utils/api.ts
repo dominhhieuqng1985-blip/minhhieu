@@ -9,19 +9,45 @@ import {
 
 // Storage key for optional remote backend URL
 export const STORAGE_KEY_API_URL = 'casttube_custom_backend_url';
+const SESSION_KEY_STATIC_DETECTED = 'casttube_runtime_static_host_v1';
 
-const DEFAULT_PRODUCTION_RENDER_URL = 'https://minhhieu.onrender.com';
+export const DEFAULT_PRODUCTION_RENDER_URL = 'https://minhhieu.onrender.com';
+
+let runtimeStaticHostDetected = false;
+
+export function markRuntimeStaticHostDetected(): void {
+  runtimeStaticHostDetected = true;
+  if (typeof window !== 'undefined') {
+    try {
+      sessionStorage.setItem(SESSION_KEY_STATIC_DETECTED, window.location.hostname);
+    } catch {}
+  }
+}
+
+export function isRuntimeStaticHost(): boolean {
+  if (runtimeStaticHostDetected) return true;
+  if (typeof window === 'undefined') return false;
+  try {
+    return sessionStorage.getItem(SESSION_KEY_STATIC_DETECTED) === window.location.hostname;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Check if running on a static host without an active Node.js server
+ * (GitHub Pages default & custom CNAME domain www.vemaybaynhauyen.com, Cloudflare Pages, Netlify, Vercel, Surge)
  */
 export const isStaticHost: boolean =
   typeof window !== 'undefined' &&
   (window.location.protocol === 'file:' ||
-    /(\.github\.io|\.pages\.dev|\.netlify\.app|\.vercel\.app)$/i.test(window.location.hostname));
+    /(\.github\.io|\.pages\.dev|\.netlify\.app|\.vercel\.app|\.surge\.sh)$/i.test(
+      window.location.hostname
+    ) ||
+    /^(www\.)?vemaybaynhauyen\.com$/i.test(window.location.hostname));
 
 /**
- * Whether current origin runs its own Express /api server (localhost, Cloud Run *.run.app, custom full-stack domain)
+ * Whether current origin runs its own Express /api server (localhost, Cloud Run *.run.app, Render *.onrender.com, etc.)
  */
 export function isLocalFullStackOrigin(): boolean {
   if (typeof window === 'undefined') return false;
@@ -30,15 +56,20 @@ export function isLocalFullStackOrigin(): boolean {
   return (
     host === 'localhost' ||
     host === '127.0.0.1' ||
+    host === '[::1]' ||
     host.endsWith('.run.app') ||
-    host.endsWith('.aistudio.google.com')
+    host.endsWith('.aistudio.google.com') ||
+    host.endsWith('.onrender.com') ||
+    host.endsWith('.railway.app') ||
+    host.endsWith('.up.railway.app') ||
+    host.endsWith('.fly.dev') ||
+    host.endsWith('.herokuapp.com')
   );
 }
 
 /**
- * Get configured custom backend URL if user deployed server.ts to Render, Railway, etc.
- * On full-stack dev/preview origins (localhost / Cloud Run), always prefer same-origin /api/
- * so hydrated DB preferences from production don't hijack local/preview API requests.
+ * Get configured custom backend URL if running on GitHub Pages / custom static domain or deployed separately to Render/Railway.
+ * On full-stack dev/preview origins (localhost / Cloud Run / Render), always prefer same-origin /api/.
  */
 export function getCustomBackendUrl(): string | null {
   if (typeof window === 'undefined') return null;
@@ -54,9 +85,12 @@ export function getCustomBackendUrl(): string | null {
   }
   // Optional Vite env var: VITE_BACKEND_URL
   if (import.meta.env.VITE_BACKEND_URL) {
-    return String(import.meta.env.VITE_BACKEND_URL).trim().replace(/\/$/, '');
+    const cleanedEnv = String(import.meta.env.VITE_BACKEND_URL).trim().replace(/\/$/, '');
+    if (cleanedEnv && cleanedEnv !== window.location.origin) {
+      return cleanedEnv;
+    }
   }
-  if (isStaticHost) {
+  if (isStaticHost || isRuntimeStaticHost()) {
     return DEFAULT_PRODUCTION_RENDER_URL;
   }
   return null;
@@ -85,8 +119,8 @@ export function hasBackend(): boolean {
 
 /**
  * Dynamic API Base URL
- * - On local/preview full-stack server: always use same-origin import.meta.env.BASE_URL + 'api/'
- * - On static hosts (GitHub Pages, etc.): use configured custom backend or Render URL
+ * - On static hosts (GitHub Pages, www.vemaybaynhauyen.com, etc.): uses configured custom backend or Render URL
+ * - On local/preview full-stack servers: always uses root-relative `/api/` (never broken `./api/` when Vite base is `./`)
  */
 export function getApiBaseUrl(): string | null {
   const customUrl = getCustomBackendUrl();
@@ -96,16 +130,20 @@ export function getApiBaseUrl(): string | null {
   if (!hasBackend()) {
     return null;
   }
-  const base = import.meta.env.BASE_URL || '/';
-  return `${base.endsWith('/') ? base : base + '/'}api/`;
+  const rawBase = (import.meta.env.BASE_URL || '/').trim();
+  if (!rawBase || rawBase === './' || rawBase === '.' || rawBase === '/') {
+    return '/api/';
+  }
+  const normalized = rawBase.startsWith('/') ? rawBase : `/${rawBase.replace(/^\.\//, '')}`;
+  return `${normalized.endsWith('/') ? normalized : normalized + '/'}api/`;
 }
 
 // Fallback constant for backwards compatibility
-export const API_BASE = `${import.meta.env.BASE_URL || '/'}api/`;
+export const API_BASE = '/api/';
 
 /**
  * Safely resolves an API endpoint path without ever duplicating `/api/api/`.
- * Works identically on localhost, Render, custom domains, and GitHub Pages.
+ * Works identically on localhost, Cloud Run, Render, custom domains, and GitHub Pages.
  */
 export function resolveApiEndpoint(subpath: string): string {
   const cleanSubpath = subpath
@@ -120,6 +158,23 @@ export function resolveApiEndpoint(subpath: string): string {
     return `${normalizedBase}${cleanSubpath}`;
   }
   return `/api/${cleanSubpath}`;
+}
+
+/**
+ * Resolves a backend-returned relative media/audio/video path (e.g. `/api/tts/audio/123`)
+ * against the active backend origin when the app is hosted on a static domain.
+ */
+export function resolveBackendAssetUrl(rawUrl?: string | null): string {
+  const clean = (rawUrl || '').trim();
+  if (!clean) return '';
+  if (/^(https?:\/\/|data:|blob:)/i.test(clean)) return clean;
+  if (clean.startsWith('/')) {
+    const customUrl = getCustomBackendUrl();
+    if (customUrl) {
+      return `${customUrl.replace(/\/+$/, '')}${clean}`;
+    }
+  }
+  return clean;
 }
 
 /**
@@ -144,12 +199,50 @@ export function getOptionalAiHeaders(): Record<string, string> {
   return headers;
 }
 
+function rewriteUrlToFallbackBackend(url: string): string | null {
+  if (typeof window === 'undefined' || isLocalFullStackOrigin()) return null;
+  if (url.startsWith(DEFAULT_PRODUCTION_RENDER_URL)) return null;
+  const fallbackBase = (getCustomBackendUrl() || DEFAULT_PRODUCTION_RENDER_URL).replace(/\/+$/, '');
+  if (url.startsWith(fallbackBase)) return null;
+  try {
+    const parsed = new URL(url, window.location.origin);
+    if (parsed.origin !== window.location.origin) return null;
+    const match = parsed.pathname.match(/(?:\/minhhieu)?\/api\/(.+)$/i);
+    if (match) {
+      return `${fallbackBase}/api/${match[1]}${parsed.search}`;
+    }
+  } catch {}
+  return null;
+}
+
+/**
+ * Fetch wrapper that automatically switches to the production Render backend
+ * if a static hosting server rejects an API request with HTTP 405 or HTML.
+ */
+export async function fetchApiWithFallback(url: string, options?: RequestInit): Promise<Response> {
+  const response = await fetch(url, options);
+  const contentType = response.headers.get('content-type') || '';
+  const shouldRetryOnStatic =
+    !isLocalFullStackOrigin() &&
+    (response.status === 405 ||
+      (contentType.includes('text/html') && url.includes('/api/')));
+
+  if (shouldRetryOnStatic) {
+    const retryUrl = rewriteUrlToFallbackBackend(url);
+    if (retryUrl) {
+      markRuntimeStaticHostDetected();
+      return fetch(retryUrl, options);
+    }
+  }
+  return response;
+}
+
 /**
  * Safely fetches and parses JSON.
  * Returns clean errors if response is HTML (e.g. fallback error page or offline 404).
  */
 export async function safeFetchJson<T>(url: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(url, options);
+  const response = await fetchApiWithFallback(url, options);
 
   const contentType = response.headers.get('content-type') || '';
   const text = await response.text();
@@ -176,6 +269,8 @@ export async function safeFetchJson<T>(url: string, options?: RequestInit): Prom
         cleanMessage = 'Bạn không có quyền thực hiện chức năng này.';
       } else if (response.status === 404) {
         cleanMessage = 'Dữ liệu chưa có trên máy chủ, đang dùng chế độ lưu trữ an toàn.';
+      } else if (response.status === 405) {
+        cleanMessage = 'Máy chủ tĩnh không hỗ trợ gửi dữ liệu trực tiếp (HTTP 405). Vui lòng kết nối Backend API.';
       } else if (response.status === 504) {
         cleanMessage = 'Hệ thống đang bận hoặc phản hồi chậm (504 Gateway Timeout). Vui lòng thử lại sau giây lát.';
       } else {

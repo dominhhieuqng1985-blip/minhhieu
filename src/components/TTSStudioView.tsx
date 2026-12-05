@@ -31,6 +31,7 @@ import { AudioPlayer } from "./AudioPlayer";
 import { safeParseJson } from "../utils/apiHelper";
 import { playVoicePreview } from "../utils/clientAudio";
 import { generateSrtFromText } from "../utils/srt";
+import { fetchApiWithFallback, resolveApiEndpoint, resolveBackendAssetUrl } from "../utils/api";
 
 interface TTSStudioViewProps {
   selectedVoice: VoiceItem;
@@ -100,7 +101,9 @@ export const TTSStudioView: React.FC<TTSStudioViewProps> = ({
     setError(null);
     setErrorCode(null);
     const cleanLang = selectedVoice.langCode.startsWith("vi") ? "vi" : selectedVoice.langCode.split("-")[0];
-    const spokenUrl = `/api/tts/voice-sample?text=${encodeURIComponent(inputText.slice(0, 180))}&lang=${cleanLang}&voice_code=${encodeURIComponent(selectedVoice.code)}`;
+    const spokenUrl = resolveApiEndpoint(
+      `tts/voice-sample?text=${encodeURIComponent(inputText.slice(0, 180))}&lang=${cleanLang}&voice_code=${encodeURIComponent(selectedVoice.code)}`
+    );
     const srt = generateSrt ? generateSrtFromText(inputText, estimatedSeconds, speed) : undefined;
     const demoJob: TTSJob = {
       id: `demo_${Date.now()}`,
@@ -211,7 +214,7 @@ export const TTSStudioView: React.FC<TTSStudioViewProps> = ({
         custom_api_key: customApiKey,
       };
 
-      const response = await fetch("/api/tts", {
+      const response = await fetchApiWithFallback(resolveApiEndpoint("tts"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -244,7 +247,9 @@ export const TTSStudioView: React.FC<TTSStudioViewProps> = ({
       // Construct job record
       const cleanLang = selectedVoice.langCode.startsWith("vi") ? "vi" : selectedVoice.langCode.split("-")[0];
       const srt = generateSrt ? generateSrtFromText(inputText, estimatedSeconds, speed) : undefined;
-      const audioUrl = result.audio_link || `/api/tts/voice-sample?text=${encodeURIComponent(inputText.slice(0, 180))}&lang=${cleanLang}&voice_code=${encodeURIComponent(selectedVoice.code)}`;
+      const audioUrl = resolveBackendAssetUrl(result.audio_link) || resolveApiEndpoint(
+        `tts/voice-sample?text=${encodeURIComponent(inputText.slice(0, 180))}&lang=${cleanLang}&voice_code=${encodeURIComponent(selectedVoice.code)}`
+      );
 
       const newJob: TTSJob = {
         id: result.request_id || `job_${Date.now()}`,

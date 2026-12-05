@@ -1,4 +1,11 @@
-import { getApiBaseUrl, isStaticHost, getCustomBackendUrl, resolveApiEndpoint, hasBackend } from './api';
+import {
+  fetchApiWithFallback,
+  getCustomBackendUrl,
+  hasBackend,
+  isStaticHost,
+  resolveApiEndpoint,
+  resolveBackendAssetUrl,
+} from './api';
 
 export const DEFAULT_EVERAI_API_KEY = '';
 export const DEFAULT_GIONG_NOI_AI_API_KEY = '';
@@ -235,13 +242,11 @@ export async function fetchStudioVoices(forceRefresh = false): Promise<GiongNoiA
     try {
       const endpoint = hasBackend()
         ? resolveApiEndpoint('tts/voices')
-        : getCustomBackendUrl()
-        ? `${getCustomBackendUrl()!.replace(/\/+$/, '')}/api/tts/voices`
         : 'https://voice.vemaybaynhauyen.com/api/v1/voices';
 
-      const res = await fetch(endpoint, { signal: AbortSignal.timeout(8000) });
+      const res = await fetchApiWithFallback(endpoint, { signal: AbortSignal.timeout(8000) });
       if (res.ok) {
-        const json = await res.json();
+        const json = await res.json().catch(() => null);
         const rawVoices: Array<{ name: string; description?: string; gender?: string }> = Array.isArray(json?.voices)
           ? json.voices
           : [];
@@ -287,20 +292,14 @@ export async function fetchGiongNoiAiAccount(explicitKey?: string): Promise<{
   error_message?: string;
 }> {
   try {
-    let endpoint = resolveApiEndpoint('tts/me');
-    if (!hasBackend()) {
-      const customBackend = getCustomBackendUrl();
-      endpoint = customBackend
-        ? `${customBackend.replace(/\/+$/, '')}/api/tts/me`
-        : '/api/tts/me';
-    }
+    const endpoint = resolveApiEndpoint('tts/me');
     const headers: Record<string, string> = {};
     const candidate = (explicitKey || getStoredEverAiKey() || '').trim();
     if (candidate && candidate.startsWith('gnai_')) {
       headers['X-API-Key'] = candidate;
       headers['Authorization'] = `Bearer ${candidate}`;
     }
-    const res = await fetch(endpoint, { method: 'GET', headers, signal: AbortSignal.timeout(8000) });
+    const res = await fetchApiWithFallback(endpoint, { method: 'GET', headers, signal: AbortSignal.timeout(8000) });
     const data = await res.json().catch(() => null);
     if (data && typeof data === 'object') {
       return data;
@@ -449,19 +448,11 @@ export async function createEverAiTtsJob(params: {
     voice: resolvedVoice,
   };
 
-  let endpoint = resolveApiEndpoint('tts/jobs');
-  if (!hasBackend()) {
-    const customBackend = getCustomBackendUrl();
-    if (customBackend) {
-      endpoint = `${customBackend.replace(/\/+$/, '')}/api/tts/jobs`;
-    } else {
-      endpoint = '/api/tts/jobs';
-    }
-  }
+  const endpoint = resolveApiEndpoint('tts/jobs');
 
   let res: Response;
   try {
-    res = await fetch(endpoint, {
+    res = await fetchApiWithFallback(endpoint, {
       method: 'POST',
       headers: buildHeadersWithOptionalCustomKey(params.apiKey),
       body: JSON.stringify(bodyPayload),
@@ -520,15 +511,7 @@ export async function pollEverAiTtsJob(
   duration?: number | null;
   audioExpired?: boolean;
 }> {
-  let endpoint = resolveApiEndpoint(`tts/jobs/${encodeURIComponent(requestId)}`);
-  if (!hasBackend()) {
-    const customBackend = getCustomBackendUrl();
-    if (customBackend) {
-      endpoint = `${customBackend.replace(/\/+$/, '')}/api/tts/jobs/${encodeURIComponent(requestId)}`;
-    } else {
-      endpoint = `/api/tts/jobs/${encodeURIComponent(requestId)}`;
-    }
-  }
+  const endpoint = resolveApiEndpoint(`tts/jobs/${encodeURIComponent(requestId)}`);
 
   const headers: Record<string, string> = {};
   const candidate = (apiKey || getStoredEverAiKey() || '').trim();
@@ -537,7 +520,7 @@ export async function pollEverAiTtsJob(
     headers['Authorization'] = `Bearer ${candidate}`;
   }
 
-  const res = await fetch(endpoint, { method: 'GET', headers });
+  const res = await fetchApiWithFallback(endpoint, { method: 'GET', headers });
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}: Chưa lấy được trạng thái giọng đọc`);
   }
@@ -557,11 +540,8 @@ export async function pollEverAiTtsJob(
     !!r.audio_link;
 
   let audioLink: string | undefined = r.audio_link;
-  if (isDone && audioLink && audioLink.startsWith('/')) {
-    const apiBase = getApiBaseUrl();
-    if (apiBase && isStaticHost) {
-      audioLink = `${apiBase.replace(/\/api\/?$/, '')}${audioLink}`;
-    }
+  if (isDone && audioLink) {
+    audioLink = resolveBackendAssetUrl(audioLink);
   }
 
   return {

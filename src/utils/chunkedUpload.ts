@@ -1,4 +1,5 @@
 import { safeParseJson } from "./apiHelper";
+import { fetchApiWithFallback, resolveApiEndpoint } from "./api";
 
 /**
  * Chunked file uploader to bypass Cloud Run / Reverse Proxy 32MB request body limits (HTTP 413).
@@ -49,7 +50,7 @@ export async function uploadFileInChunks(
     while (attempts < 3 && !success) {
       attempts++;
       try {
-        const res = await fetch("/api/video/upload-chunk", {
+        const res = await fetchApiWithFallback(resolveApiEndpoint("video/upload-chunk"), {
           method: "POST",
           headers: {
             "Content-Type": "application/octet-stream",

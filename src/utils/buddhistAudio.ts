@@ -8,6 +8,7 @@ import {
   DEFAULT_EVERAI_API_KEY,
   getSelectedStudioVoiceId,
 } from './everai';
+import { resolveBackendAssetUrl } from './api';
 
 class BuddhistAudioEngine {
   private ctx: AudioContext | null = null;
@@ -164,7 +165,8 @@ const CACHE_STORAGE_KEY = 'casttube_temple_tts_cache_v3';
 
 function getCachedStudioAudioUrl(cacheKey: string): string | null {
   if (studioAudioMemoryCache.has(cacheKey)) {
-    return studioAudioMemoryCache.get(cacheKey) || null;
+    const u = studioAudioMemoryCache.get(cacheKey);
+    return u ? resolveBackendAssetUrl(u) : null;
   }
   if (typeof window === 'undefined') return null;
   try {
@@ -172,8 +174,9 @@ function getCachedStudioAudioUrl(cacheKey: string): string | null {
     if (!raw) return null;
     const mapObj = JSON.parse(raw);
     if (mapObj && typeof mapObj[cacheKey] === 'string') {
-      studioAudioMemoryCache.set(cacheKey, mapObj[cacheKey]);
-      return mapObj[cacheKey];
+      const resolved = resolveBackendAssetUrl(mapObj[cacheKey]);
+      studioAudioMemoryCache.set(cacheKey, resolved);
+      return resolved;
     }
   } catch {}
   return null;
@@ -252,9 +255,10 @@ export async function synthesizeWithMinhHieuVoice(
     await new Promise((r) => setTimeout(r, 1500));
     const poll = await pollEverAiTtsJob(result.requestId, key);
     if (poll.isDone && poll.audioLink) {
-      setCachedStudioAudioUrl(cacheKey, poll.audioLink);
+      const resolvedAudio = resolveBackendAssetUrl(poll.audioLink);
+      setCachedStudioAudioUrl(cacheKey, resolvedAudio);
       onProgress?.(100, 'Đã sẵn sàng');
-      return poll.audioLink;
+      return resolvedAudio;
     }
     if (poll.status === 'FAILURE' || poll.status === 'failed' || poll.status === 'error') {
       throw new Error(poll.errorMessage || 'Máy chủ Giọng Nói AI không xử lý được đoạn văn bản này');

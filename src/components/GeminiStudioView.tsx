@@ -26,6 +26,7 @@ import {
   Scissors,
   ShieldCheck
 } from "lucide-react";
+import { fetchApiWithFallback, resolveApiEndpoint, resolveBackendAssetUrl } from "../utils/api";
 import {
   GeneratedScript,
   GeneratedSong,
@@ -157,7 +158,7 @@ export const GeminiStudioView: React.FC<GeminiStudioViewProps> = ({
     setIsGeneratingScript(true);
     setScriptError(null);
     try {
-      const res = await fetch("/api/ai/script", {
+      const res = await fetchApiWithFallback(resolveApiEndpoint("ai/script"), {
         method: "POST",
         headers: getAiHeaders(),
         body: JSON.stringify({
@@ -189,7 +190,7 @@ export const GeminiStudioView: React.FC<GeminiStudioViewProps> = ({
     setIsGeneratingSong(true);
     setSongError(null);
     try {
-      const res = await fetch("/api/ai/song", {
+      const res = await fetchApiWithFallback(resolveApiEndpoint("ai/song"), {
         method: "POST",
         headers: getAiHeaders(),
         body: JSON.stringify({
@@ -217,7 +218,7 @@ export const GeminiStudioView: React.FC<GeminiStudioViewProps> = ({
     setIsGeneratingImage(true);
     setImageError(null);
     try {
-      const res = await fetch("/api/ai/image", {
+      const res = await fetchApiWithFallback(resolveApiEndpoint("ai/image"), {
         method: "POST",
         headers: getAiHeaders(),
         body: JSON.stringify({
@@ -230,9 +231,14 @@ export const GeminiStudioView: React.FC<GeminiStudioViewProps> = ({
       if (!res.ok || data.status !== 1 || !data.result) {
         throw new Error(data.error_message || "Không thể tạo ảnh.");
       }
-      setImageResult(data.result);
+      const normalizedImgResult = {
+        ...data.result,
+        imageUrl: resolveBackendAssetUrl(data.result.imageUrl),
+        downloadUrl: resolveBackendAssetUrl(data.result.downloadUrl),
+      };
+      setImageResult(normalizedImgResult);
       // Auto-assign as candidate background image for Video tab!
-      setVideoImageSource(data.result.imageUrl);
+      setVideoImageSource(normalizedImgResult.imageUrl);
     } catch (err: any) {
       setImageError(err.message || "Lỗi tạo ảnh.");
     } finally {
@@ -249,7 +255,7 @@ export const GeminiStudioView: React.FC<GeminiStudioViewProps> = ({
     setIsGeneratingVideo(true);
     setVideoError(null);
     try {
-      const res = await fetch("/api/ai/video", {
+      const res = await fetchApiWithFallback(resolveApiEndpoint("ai/video"), {
         method: "POST",
         headers: getAiHeaders(),
         body: JSON.stringify({
@@ -265,7 +271,11 @@ export const GeminiStudioView: React.FC<GeminiStudioViewProps> = ({
       if (!res.ok || data.status !== 1 || !data.result) {
         throw new Error(data.error_message || "Không thể tạo video.");
       }
-      setVideoResult(data.result);
+      setVideoResult({
+        ...data.result,
+        videoUrl: resolveBackendAssetUrl(data.result.videoUrl),
+        downloadUrl: resolveBackendAssetUrl(data.result.downloadUrl),
+      });
     } catch (err: any) {
       setVideoError(err.message || "Lỗi tạo video.");
     } finally {

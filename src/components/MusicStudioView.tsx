@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { MusicGenre, GeneratedMusicTrack } from "../types/gemini";
 import { safeParseJson } from "../utils/apiHelper";
+import { fetchApiWithFallback, resolveApiEndpoint, resolveBackendAssetUrl } from "../utils/api";
 
 interface MusicStudioViewProps {
   onNavigateToDubbing?: (audioUrl?: string) => void;
@@ -223,7 +224,7 @@ export const MusicStudioView: React.FC<MusicStudioViewProps> = ({
         headers["x-gemini-api-key"] = customKey.trim();
       }
 
-      const res = await fetch("/api/ai/music", {
+      const res = await fetchApiWithFallback(resolveApiEndpoint("ai/music"), {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -241,7 +242,11 @@ export const MusicStudioView: React.FC<MusicStudioViewProps> = ({
         throw new Error(data.error_message || "Không thể tạo bản nhạc.");
       }
 
-      const newTrack: GeneratedMusicTrack = data.result;
+      const newTrack: GeneratedMusicTrack = {
+        ...data.result,
+        audioUrl: resolveBackendAssetUrl(data.result.audioUrl),
+        downloadUrl: resolveBackendAssetUrl(data.result.downloadUrl),
+      };
       setCurrentTrack(newTrack);
       setTrackHistory((prev) => [newTrack, ...prev.filter((t) => t.id !== newTrack.id)]);
 

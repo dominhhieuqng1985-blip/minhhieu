@@ -37,6 +37,7 @@ import { TTSJob } from "../types/tts";
 import { ALL_VOICES, VIETNAMESE_VOICES, INTERNATIONAL_VOICES } from "../data/voices";
 import { safeParseJson } from "../utils/apiHelper";
 import { uploadFileInChunks, formatFileSize } from "../utils/chunkedUpload";
+import { fetchApiWithFallback, resolveApiEndpoint, resolveBackendAssetUrl } from "../utils/api";
 
 interface VideoDubbingViewProps {
   initialAudioUrl?: string;
@@ -153,7 +154,7 @@ export const VideoDubbingView: React.FC<VideoDubbingViewProps> = ({
   ): Promise<{ tempId: string; size: number }> => {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
-      xhr.open("POST", "/api/video/upload-asset", true);
+      xhr.open("POST", resolveApiEndpoint("video/upload-asset"), true);
       xhr.setRequestHeader("Content-Type", file.type || "video/mp4");
       xhr.setRequestHeader("x-filename", encodeURIComponent(file.name));
 
@@ -274,7 +275,7 @@ export const VideoDubbingView: React.FC<VideoDubbingViewProps> = ({
 
   const executeSplitRequest = async (payload: { videoTempId?: string; url?: string }) => {
     try {
-      const res = await fetch("/api/video/split-parts", {
+      const res = await fetchApiWithFallback(resolveApiEndpoint("video/split-parts"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -318,7 +319,7 @@ export const VideoDubbingView: React.FC<VideoDubbingViewProps> = ({
     );
 
     try {
-      const res = await fetch("/api/stt/transcribe-part", {
+      const res = await fetchApiWithFallback(resolveApiEndpoint("stt/transcribe-part"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -394,7 +395,7 @@ export const VideoDubbingView: React.FC<VideoDubbingViewProps> = ({
     try {
       const voiceToUse = customVoice || targetPart.voiceCode || selectedBatchVoice;
       const effectiveApiKey = customApiKey || localStorage.getItem("casttube_gnoi_api_key_v1") || "";
-      const res = await fetch("/api/video/dub-part", {
+      const res = await fetchApiWithFallback(resolveApiEndpoint("video/dub-part"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -417,8 +418,8 @@ export const VideoDubbingView: React.FC<VideoDubbingViewProps> = ({
             ? {
                 ...p,
                 status: "completed",
-                dubbedVideoUrl: data.result.dubbedVideoUrl,
-                downloadUrl: data.result.downloadUrl
+                dubbedVideoUrl: resolveBackendAssetUrl(data.result.dubbedVideoUrl),
+                downloadUrl: resolveBackendAssetUrl(data.result.downloadUrl)
               }
             : p
         )
@@ -478,7 +479,7 @@ export const VideoDubbingView: React.FC<VideoDubbingViewProps> = ({
         return p.videoTempId;
       });
 
-      const res = await fetch("/api/video/merge-parts", {
+      const res = await fetchApiWithFallback(resolveApiEndpoint("video/merge-parts"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ videoFilenames: filenames })
@@ -563,7 +564,7 @@ export const VideoDubbingView: React.FC<VideoDubbingViewProps> = ({
     setIsQuickSynthing(true);
     setError(null);
     try {
-      const resp = await fetch("/api/tts", {
+      const resp = await fetchApiWithFallback(resolveApiEndpoint("tts"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -575,7 +576,7 @@ export const VideoDubbingView: React.FC<VideoDubbingViewProps> = ({
       });
       const data = await safeParseJson(resp);
       if (resp.ok && data.status === 1 && data.result?.audio_link) {
-        setSelectedAudioUrl(data.result.audio_link);
+        setSelectedAudioUrl(resolveBackendAssetUrl(data.result.audio_link));
         setAudioSourceType("preset");
       } else {
         throw new Error(data.error_message || "Không thể tạo giọng đọc nhanh.");
@@ -651,7 +652,7 @@ export const VideoDubbingView: React.FC<VideoDubbingViewProps> = ({
     }, 2000);
 
     try {
-      const response = await fetch("/api/video/merge-audio", {
+      const response = await fetchApiWithFallback(resolveApiEndpoint("video/merge-audio"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1278,7 +1279,7 @@ export const VideoDubbingView: React.FC<VideoDubbingViewProps> = ({
 
                           <div className="flex items-center gap-2">
                             <a
-                              href={part.downloadUrl || `/api/video/download/${part.videoTempId}`}
+                              href={resolveBackendAssetUrl(part.downloadUrl || `/api/video/download/${part.videoTempId}`)}
                               download={`phan_${part.partIndex}_${part.dubbedVideoUrl ? "long_tieng" : "goc"}.mp4`}
                               className="px-3 py-1 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-[11px] font-semibold flex items-center gap-1 transition-colors"
                             >

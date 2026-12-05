@@ -1,3 +1,5 @@
+import { resolveApiEndpoint } from "./api";
+
 /**
  * Generates a pleasant synthesized WAV audio buffer for instant preview and demo playback
  * when API keys are being tested or when external network is restricted.
@@ -91,7 +93,9 @@ export function playVoicePreview(
     const targetVoice = (voiceCode || "Giảng Đạo").trim();
     const targetUrl =
       sampleAudioUrl ||
-      `/api/tts/voice-sample?text=${encodeURIComponent(text.slice(0, 180))}&voice_code=${encodeURIComponent(targetVoice)}`;
+      resolveApiEndpoint(
+        `tts/voice-sample?text=${encodeURIComponent(text.slice(0, 180))}&voice_code=${encodeURIComponent(targetVoice)}`
+      );
 
     const audio = new Audio(targetUrl);
     currentAudioInstance = audio;
