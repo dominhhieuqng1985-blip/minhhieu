@@ -120,7 +120,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Một giấc mơ thôi - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "6 lượt xem",
+    "views": "8 lượt xem",
     "id": "mh-v4"
   },
   {
@@ -320,14 +320,14 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
   },
   {
     "youtubeId": "Crm7PI8WA5k",
-    "title": "Thức Tỉnh Hệ Thống Taxi Lịch Sử, Anh Chở Tần Thủy Hoàng Về Hiện Đại Khiến Cả Nư��c Chấn Động",
+    "title": "Thức Tỉnh Hệ Thống Taxi Lịch Sử, Anh Chở Tần Thủy Hoàng Về Hiện Đại Khiến Cả Nước Chấn Động",
     "channel": "Minh Hiếu Official VN",
     "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
     "category": "nghe-thuat-sang-tao",
     "duration": "2:02:29",
     "durationSeconds": 7349,
     "thumbnail": "https://i.ytimg.com/vi/Crm7PI8WA5k/hqdefault.jpg",
-    "description": "Thức Tỉnh Hệ Thống Taxi Lịch Sử, Anh Chở Tần Thủy Hoàng Về Hiện Đại Khiến Cả Nư��c Chấn Động - Kênh Minh Hiếu Official VN.",
+    "description": "Thức Tỉnh Hệ Thống Taxi Lịch Sử, Anh Chở Tần Thủy Hoàng Về Hiện Đại Khiến Cả Nước Chấn Động - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "7 lượt xem",
@@ -345,7 +345,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Xuyên Không Về Đại Đường Kích Hoạt Hệ Thống Chọc Tức Cày Điểm Ka - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "131 lượt xem",
+    "views": "133 lượt xem",
     "id": "mh-v19"
   },
   {
@@ -360,7 +360,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Xuyên Không Đến Tu Tiên 16 Năm Làm Phế Vật, Thức Tỉnh Hệ Thống Đoạt Cơ Duyên Nghịch Thiên Cải Mệnh - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "14 lượt xem",
+    "views": "17 lượt xem",
     "id": "mh-v20"
   },
   {
@@ -485,14 +485,14 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
   },
   {
     "youtubeId": "aUVV8wlj1KE",
-    "title": "Âm mưu h���m hại đức phật của cô gái bị bại lộ",
+    "title": "Âm mưu hảm hại đức phật của cô gái bị bại lộ",
     "channel": "Minh Hiếu Official VN",
     "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
     "category": "tam-ly-doi-song",
     "duration": "6:26",
     "durationSeconds": 386,
     "thumbnail": "https://i.ytimg.com/vi/aUVV8wlj1KE/hqdefault.jpg",
-    "description": "Âm mưu h���m hại đức phật của cô gái bị bại lộ - Kênh Minh Hiếu Official VN.",
+    "description": "Âm mưu hảm hại đức phật của cô gái bị bại lộ - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "7 lượt xem",
