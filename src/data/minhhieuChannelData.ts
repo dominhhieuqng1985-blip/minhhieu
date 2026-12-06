@@ -120,7 +120,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Một giấc mơ thôi - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "8 lượt xem",
+    "views": "6 lượt xem",
     "id": "mh-v4"
   },
   {
@@ -345,7 +345,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Xuyên Không Về Đại Đường Kích Hoạt Hệ Thống Chọc Tức Cày Điểm Ka - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "133 lượt xem",
+    "views": "148 lượt xem",
     "id": "mh-v19"
   },
   {
@@ -485,14 +485,14 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
   },
   {
     "youtubeId": "aUVV8wlj1KE",
-    "title": "Âm mưu hảm hại đức phật của cô gái bị bại lộ",
+    "title": "Âm mưu hảm h���i đức phật của cô gái bị bại lộ",
     "channel": "Minh Hiếu Official VN",
     "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
     "category": "tam-ly-doi-song",
     "duration": "6:26",
     "durationSeconds": 386,
     "thumbnail": "https://i.ytimg.com/vi/aUVV8wlj1KE/hqdefault.jpg",
-    "description": "Âm mưu hảm hại đức phật của cô gái bị bại lộ - Kênh Minh Hiếu Official VN.",
+    "description": "Âm mưu hảm h���i đức phật của cô gái bị bại lộ - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "7 lượt xem",
