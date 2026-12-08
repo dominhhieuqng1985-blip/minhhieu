@@ -14,7 +14,18 @@ export default defineConfig(({ mode }) => {
     base: process.env.VITE_BASE || './',
 
     plugins: [react(), tailwindcss()],
-    
+
+    build: {
+      rollupOptions: {
+        input: {
+          // Trang chủ hệ sinh thái DMH là mặt tiền của tên miền gốc
+          index: path.resolve(__dirname, 'index.html'),
+          // Ứng dụng Minh Hiếu TuBe chuyển sang /tube
+          tube: path.resolve(__dirname, 'tube.html'),
+        },
+      },
+    },
+
 
     resolve: {
       alias: {

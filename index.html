@@ -1,61 +1,89 @@
 <!doctype html>
 <html lang="vi">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script type="text/javascript">
-      window.addEventListener('error', function(e) {
-        var f = (e && e.filename) ? String(e.filename) : '';
-        var isExternalScript = /^https?:\/\//i.test(f) && f.indexOf(window.location.host) === -1 && f.indexOf('googleapis') === -1 && f.indexOf('gstatic') === -1;
-        if (
-          e &&
-          (e.message === 'Script error.' ||
-            !e.message ||
-            isExternalScript ||
-            f.indexOf('acscdn') !== -1 ||
-            f.indexOf('fond-appointment') !== -1 ||
-            f.indexOf('troubled-entertainment') !== -1 ||
-            f.indexOf('youradexchange') !== -1 ||
-            f.indexOf('phoroglopsu') !== -1)
-        ) {
-          if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-          if (typeof e.preventDefault === 'function') e.preventDefault();
-          return true;
-        }
-      }, true);
-    </script>
-    <script id="aclib" type="text/javascript" src="https://acscdn.com/script/aclib.js" async></script>
-    <title>Minh Hiếu TuBe - Video, Podcast &amp; Rạp Chiếu Phim Đa Chức Năng</title>
-    <meta name="description" content="Minh Hiếu TuBe - Nền tảng xem video YouTube, nghe Podcast, rạp chiếu phim thông minh và bộ công cụ AI đa chức năng." />
-    <meta property="og:title" content="Minh Hiếu TuBe - Video, Podcast &amp; Rạp Chiếu Phim Đa Chức Năng" />
-    <meta property="og:description" content="Minh Hiếu TuBe - Nền tảng xem video YouTube, nghe Podcast, rạp chiếu phim thông minh và bộ công cụ AI đa chức năng." />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  </head>
-  <body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-amber-500/30 selection:text-amber-200">
-    <script type="text/javascript">
-      window.addEventListener('load', function() {
-        try {
-          if (typeof aclib !== 'undefined') {
-            if (typeof aclib.runVideoSlider === 'function') {
-              window.__ADCASH_VIDEO_SLIDER_ZONES__ = window.__ADCASH_VIDEO_SLIDER_ZONES__ || {};
-              window.__ADCASH_VIDEO_SLIDER_ZONES__['12358158'] = true;
-              aclib.runVideoSlider({ zoneId: '12358158' });
-            }
-            if (typeof aclib.runInterstitial === 'function') {
-              aclib.runInterstitial({ zoneId: '12358298' });
-            }
-          }
-        } catch (err) {
-          // Gracefully ignore external ad network errors
-        }
-      });
-    </script>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MINH HIẾU AI (DMH) — Hệ sinh thái MH Chat · Giọng Nói AI · NewsVideoStudio</title>
+<meta name="description" content="Hệ sinh thái MINH HIẾU AI (DMH): ứng dụng nhắn tin MH Chat, Giọng Nói AI và NewsVideoStudio — do Đỗ Minh Hiếu phát triển và vận hành." />
+<meta property="og:title" content="MINH HIẾU AI (DMH) — Hệ sinh thái số" />
+<meta property="og:description" content="MH Chat · Giọng Nói AI · NewsVideoStudio — một tài khoản, một hệ sinh thái." />
+<meta property="og:type" content="website" />
+<style>
+  :root{--ink:#16202e;--muted:#5b6b82;--line:#e3e8f0;--bg:#f6f8fb;--blue:#1e88e5;--green:#43a047;--red:#e53935}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+  a{text-decoration:none}
+  .hero{background:linear-gradient(160deg,#0f1c2e 0%,#173a5e 55%,#14532d 130%);color:#fff;padding:56px 20px 64px;text-align:center}
+  .logo{font-weight:800;font-size:64px;letter-spacing:2px;line-height:1}
+  .logo .d{color:#ff6f60}.logo .m{color:#81c784}.logo .h{color:#64b5f6}
+  .swoosh{height:5px;border-radius:3px;background:linear-gradient(90deg,#e53935,#fb8c00,#fdd835,#43a047,#1e88e5,#8e24aa);width:190px;margin:12px auto 0}
+  .hero h1{font-size:30px;margin:22px 0 6px;letter-spacing:.5px}
+  .hero p{color:#c9d8ea;max-width:640px;margin:0 auto;font-size:16.5px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:-38px auto 8px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 24px;box-shadow:0 8px 24px rgba(16,42,80,.08);display:flex;flex-direction:column}
+  .card .ic{font-size:34px;line-height:1}
+  .card h2{font-size:20px;margin:14px 0 6px}
+  .card p{color:var(--muted);font-size:15px;margin:0 0 18px;flex:1}
+  .btn{display:inline-block;text-align:center;padding:11px 18px;border-radius:10px;font-weight:600;font-size:15px;color:#fff}
+  .btn.chat{background:var(--blue)} .btn.voice{background:var(--green)} .btn.studio{background:var(--red)}
+  .btn:hover{filter:brightness(1.08)}
+  .band{background:#fff;border:1px solid var(--line);border-radius:16px;margin:26px 0;padding:26px 28px;text-align:center}
+  .band h2{margin:0 0 8px;font-size:20px}
+  .band p{color:var(--muted);margin:0 auto 16px;max-width:620px;font-size:15.5px}
+  .btn.ghost{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+  footer{color:var(--muted);text-align:center;font-size:14px;padding:30px 20px 44px}
+  footer nav{margin-bottom:10px}
+  footer a{color:var(--blue);margin:0 9px;white-space:nowrap}
+  @media (max-width:820px){.cards{grid-template-columns:1fr}.logo{font-size:50px}.hero h1{font-size:25px}}
+</style>
+</head>
+<body>
+  <section class="hero">
+    <div class="logo"><span class="d">D</span><span class="m">M</span><span class="h">H</span></div>
+    <div class="swoosh"></div>
+    <h1>MINH HIẾU AI</h1>
+    <p>Hệ sinh thái dịch vụ số của MINH HIẾU AI (DMH) — một tài khoản dùng chung cho nhắn tin, giọng nói AI và tạo video, do Đỗ Minh Hiếu phát triển và vận hành.</p>
+  </section>
 
+  <div class="wrap">
+    <div class="cards">
+      <article class="card">
+        <div class="ic">💬</div>
+        <h2>MH Chat</h2>
+        <p>Ứng dụng nhắn tin và gọi điện cho gia đình và cá nhân: chat nhóm, gọi thoại/video, gửi tệp lớn, mã hóa đầu-cuối tùy chọn và xác thực tài khoản tích xanh. Có mặt trên Android và Windows PC.</p>
+        <a class="btn chat" href="https://voice.vemaybaynhauyen.com/ho-tro">Tải ứng dụng MH Chat</a>
+      </article>
+      <article class="card">
+        <div class="ic">🎙️</div>
+        <h2>Giọng Nói AI</h2>
+        <p>Chuyển văn bản thành giọng nói tiếng Việt và tiếng Anh, thư viện giọng đọc phong phú và tính năng nhân bản giọng — phục vụ lồng tiếng, thuyết minh và sáng tạo nội dung.</p>
+        <a class="btn voice" href="https://voice.vemaybaynhauyen.com">Vào Giọng Nói AI</a>
+      </article>
+      <article class="card">
+        <div class="ic">🎬</div>
+        <h2>NewsVideoStudio</h2>
+        <p>Studio dựng video tin tức và video dọc tự động bằng AI: từ bài viết/kịch bản thành video hoàn chỉnh với hình minh họa, số liệu chuyển động, phụ đề karaoke và giọng đọc.</p>
+        <a class="btn studio" href="https://dungvideo.vemaybaynhauyen.com">Vào NewsVideoStudio</a>
+      </article>
+    </div>
+
+    <section class="band">
+      <h2>Trung tâm hỗ trợ</h2>
+      <p>Tải ứng dụng, gửi yêu cầu hỗ trợ, nộp hồ sơ xác thực tài khoản (tích xanh) và xem thông báo hệ thống — tất cả tại một nơi.</p>
+      <a class="btn ghost" href="https://voice.vemaybaynhauyen.com/ho-tro">Đến Trung tâm hỗ trợ</a>
+    </section>
+  </div>
+
+  <footer>
+    <nav>
+      <a href="/bao-mat">Chính sách bảo mật</a>
+      <a href="/dieu-khoan">Điều khoản sử dụng</a>
+      <a href="https://voice.vemaybaynhauyen.com/ho-tro">Trung tâm hỗ trợ</a>
+      <a href="/tube">Minh Hiếu TuBe</a>
+    </nav>
+    <div>Chủ sở hữu và đơn vị vận hành: Đỗ Minh Hiếu — MINH HIẾU AI (DMH)</div>
+    <div>© 2026 MINH HIẾU AI (DMH). Bảo lưu mọi quyền.</div>
+  </footer>
+</body>
+</html>
