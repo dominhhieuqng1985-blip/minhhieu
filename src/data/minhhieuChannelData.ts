@@ -118,9 +118,8 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "durationSeconds": 325,
     "thumbnail": "https://i.ytimg.com/vi/iR29yJMR5go/hqdefault.jpg",
     "description": "Một giấc mơ thôi - Kênh Minh Hiếu Official VN.",
-    "publishedDate": "Video chính thức",
+    "publishedDate": "Mới cập nhật",
     "isShort": false,
-    "views": "6 lượt xem",
     "id": "mh-v4"
   },
   {
@@ -345,7 +344,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Xuyên Không Về Đại Đường Kích Hoạt Hệ Thống Chọc Tức Cày Điểm Ka - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "163 lượt xem",
+    "views": "165 lượt xem",
     "id": "mh-v19"
   },
   {
