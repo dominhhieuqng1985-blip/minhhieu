@@ -31,6 +31,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://www.vemaybaynhauyen.com/bai-viet/83-phan-tram-lao-dong-viet-dung-ai-vi-sao-viec-van-nhieu-hon</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.vemaybaynhauyen.com/bai-viet/hoi-bac-si-ai-khoang-trong-du-lieu-2-phan-tram</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
