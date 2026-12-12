@@ -183,3 +183,8 @@ img{max-width:100%;height:auto}
   .rail-story h3{font-size:16px}.row-story h3{font-size:17px}
   .related-item img{width:118px;height:66.375px!important}
 }
+/* NEWS-GRID-ALIGN: no staggered rows — equal CMS rows, top-aligned editorial grids */
+.topgrid,.sec-grid,.latest,.foot-grid{align-items:start}
+.cms-grid{grid-auto-rows:1fr}
+.product-grid{align-items:stretch}.product{height:100%}
+.sec-list,.rail{min-width:0}
