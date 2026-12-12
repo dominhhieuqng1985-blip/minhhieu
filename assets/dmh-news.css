@@ -231,3 +231,67 @@ img{max-width:100%;height:auto}
   .cms-card .cms-thumb img{border-radius:4px}
   .cms-card .cms-date{order:5;margin-top:9px;padding:0 0 15px}
 }
+
+/* NEWS-MOBILE-FIX (12/12/2026): phone screenshot showed desktop two columns
+   (lead + rail, tiny text, tall empty gap). Collapse earlier and harder:
+   one column <=1024px and on coarse-pointer screens <=1100px (desktop-width
+   rendering on a phone), VnExpress-mobile lead form <=760px. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{overflow-x:clip}
+@media(max-width:1024px),(pointer:coarse) and (max-width:1100px){
+  .topgrid,.sec-grid,.latest{grid-template-columns:minmax(0,1fr)!important}
+  .topgrid{gap:22px}
+  .rail{margin-top:4px;min-width:0}
+  .rail-story{grid-template-columns:176px minmax(0,1fr)}
+  .sticky{position:static}
+  .product-grid{grid-template-columns:1fr}
+  .lead h1,.lead-h2{font-size:clamp(30px,5.4vw,42px)}
+  .sec-head{grid-template-columns:minmax(0,1fr) auto}
+  .sec-head p{grid-column:1/-1;order:3}
+}
+@media(max-width:760px){
+  .shell{width:calc(100% - 28px)}
+  .utility-links a:not(:first-child){display:none}
+  .mast-in{min-height:62px}
+  .brand small{display:none}
+  .brand strong{font-size:19px}
+  .logo{font-size:32px}
+  .mast-meta a:not(.mast-search){display:none}
+  .catbar a{padding:10px 11px;font-size:14px}
+  .subcats{display:none}
+  .topgrid{gap:18px;padding-top:16px}
+  /* Main lead: kicker -> title -> summary+count -> full image -> date/author */
+  .lead{display:flex;flex-direction:column;min-width:0}
+  .lead>.kicker{order:1}
+  .lead>h1,.lead>.lead-h2{order:2;font-size:27px;line-height:1.28;margin:6px 0 9px}
+  .lead>.lead-desc{order:3;font-size:16.5px;line-height:1.55;color:#4f4f4f}
+  .lead>.lead-thumb{order:4;margin-top:15px;width:100%}
+  .lead>.lead-thumb img{border-radius:4px}
+  .lead>.story-meta{order:5;border:0;padding:9px 0 0;margin-top:0}
+  /* Section lead story: same form, thumb below summary full width */
+  .lead-story{display:flex;flex-direction:column}
+  .lead-story .story-copy{display:contents}
+  .lead-story .kicker{order:1}
+  .lead-story h3{order:2;font-size:24px;line-height:1.3;margin:5px 0 8px}
+  .lead-story p{order:3;font-size:16px;line-height:1.55;color:#4f4f4f}
+  .lead-story .story-thumb{order:4;margin:14px 0 0;width:100%}
+  .lead-story .story-thumb img{border-radius:4px}
+  .lead-story .story-meta{order:5;margin-top:9px}
+  /* CMS cards: title -> summary+count -> full image -> date */
+  .cms-card{border-bottom:1px solid var(--line)}
+  .cms-card .cms-body{display:contents}
+  .cms-card .kicker{order:1;margin-top:2px}
+  .cms-card h3{order:2;font-size:22px;line-height:1.32;margin:5px 0 8px}
+  .cms-card p{order:3;font-size:16px;line-height:1.55;-webkit-line-clamp:4}
+  .cms-card .cms-thumb{order:4;margin-top:14px;width:100%}
+  .cms-card .cms-thumb img{border-radius:4px}
+  .cms-card .cms-date{order:5;margin-top:9px;padding:0 0 15px}
+  /* Secondary rows: one thumb size, aligned, no stagger */
+  .rail-story{grid-template-columns:118px minmax(0,1fr);gap:12px}
+  .row-story,.list-story,.search-card{grid-template-columns:132px minmax(0,1fr);gap:13px}
+  .rail-story h3{font-size:16px}.row-story h3{font-size:17px}
+  .foot-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:560px){
+  .foot-grid{grid-template-columns:1fr}
+}
