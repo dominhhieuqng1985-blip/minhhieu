@@ -110,14 +110,14 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
   },
   {
     "youtubeId": "iR29yJMR5go",
-    "title": "Một gi���c mơ thôi",
+    "title": "Một giấc mơ thôi",
     "channel": "Minh Hiếu Official VN",
     "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
     "category": "nghe-thuat-sang-tao",
     "duration": "05:25",
     "durationSeconds": 325,
     "thumbnail": "https://i.ytimg.com/vi/iR29yJMR5go/hqdefault.jpg",
-    "description": "Một gi���c mơ thôi - Kênh Minh Hiếu Official VN.",
+    "description": "Một giấc mơ thôi - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "6 lượt xem",
@@ -345,7 +345,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Xuyên Không Về Đại Đường Kích Hoạt Hệ Thống Chọc Tức Cày Điểm Ka - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "181 lượt xem",
+    "views": "183 lượt xem",
     "id": "mh-v19"
   },
   {
