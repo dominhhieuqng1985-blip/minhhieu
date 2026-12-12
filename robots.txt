@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://www.vemaybaynhauyen.com/sitemap.xml
+Sitemap: https://voice.vemaybaynhauyen.com/api/news/sitemap.xml
