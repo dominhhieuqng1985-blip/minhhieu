@@ -43,3 +43,14 @@ body{font-family:Arial,Helvetica,sans-serif;line-height:1.55}
 .foot{background:#f7f7f7;color:#4f4f4f;border-top:3px solid var(--red)}.foot h3{color:#222}.foot p,.foot-base{color:#757575}.foot-base{border-color:var(--line)}
 @media(max-width:900px){.topgrid,.sec-grid,.latest{grid-template-columns:1fr}.utility-links a:not(:first-child){display:none}.products{padding-inline:16px}}
 @media(max-width:560px){.utility-in{min-height:30px}.mast-in{min-height:64px}.brand strong{font-size:19px}.logo{font-size:31px}.mast-meta a:not(.mast-search){display:none}.lead-visual{min-height:220px}.sec-head{grid-template-columns:1fr auto}.subcats{display:none}}
+
+/* NEWS-BYLINE-OG-PRERENDER (12/12/2026): tac gia/ngay dang khong dinh */
+.article-byline,.dmh-article .article-byline,.doc .byline{display:flex!important;justify-content:space-between;align-items:baseline;column-gap:22px;row-gap:4px;flex-wrap:wrap;color:#757575;font-size:13.5px;line-height:1.5;border-block:1px solid var(--line);padding:10px 0;margin:16px 0}
+.article-byline .by-author,.doc .byline .by-author{font-weight:800;color:#222;white-space:nowrap;letter-spacing:.02em}
+.article-byline .by-date,.doc .byline .by-date{margin-left:auto;text-align:right;white-space:nowrap}
+.article-byline .by-views,.doc .byline .by-views{white-space:nowrap}
+.story-meta{column-gap:14px;row-gap:3px}
+@media(max-width:640px){
+  .article-byline,.dmh-article .article-byline,.doc .byline{flex-direction:column;align-items:flex-start;row-gap:2px}
+  .article-byline .by-date,.doc .byline .by-date{margin-left:0;text-align:left;white-space:normal}
+}
