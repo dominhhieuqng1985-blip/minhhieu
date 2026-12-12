@@ -188,3 +188,6 @@ img{max-width:100%;height:auto}
 .cms-grid{grid-auto-rows:1fr}
 .product-grid{align-items:stretch}.product{height:100%}
 .sec-list,.rail{min-width:0}
+/* NEWS-THUMB-TITLE-ALIGN: small thumb top edge lines up with title top edge
+   (offset = kicker line 12px*1.55 + title margin-top 5px ≈ 24px) */
+.rail-story .story-thumb,.row-story .story-thumb,.list-story .story-thumb,.search-card .search-thumb{margin-top:24px}
