@@ -32,7 +32,7 @@
       var items=d.articles.filter(function(a){return a.cover||a.url.indexOf('/bai-viet/doc')===0;}).slice(0,6);
       if(!items.length)return;
       function esc(x){return String(x==null?'':x).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-      function dt(ts){try{return new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Saigon'}).format(new Date(ts*1000));}catch(e){return '';}}
+      function dt(ts){try{return new Intl.DateTimeFormat('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Saigon'}).format(new Date(ts*1000));}catch(e){return '';}}
       var sec=document.createElement('section');sec.className='section shell cms-sec';
       sec.innerHTML='<div class="sec-head"><h2>'+(cat?'Bài mới trong chuyên mục':'Mới từ tòa soạn')+'</h2><p>Cập nhật hằng ngày từ MINH HIẾU AI.</p><a class="see" href="/bai-viet">Xem thêm →</a></div>'+
       '<div class="cms-grid">'+items.map(function(a){
@@ -72,5 +72,6 @@
     var sec=document.createElement('section');sec.className='related';
     sec.innerHTML='<h2>Đọc tiếp</h2>'+items.map(function(x){return '<a href="'+x[1]+'">'+x[0]+'</a>';}).join('');
     main.insertAdjacentElement('afterend',sec);
+    fetch('https://voice.vemaybaynhauyen.com/api/news/articles?limit=30',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d)return;var map={};d.articles.forEach(function(a){map[a.slug]=a.publish_at||a.created_at;});sec.querySelectorAll('a').forEach(function(a){var sl=a.getAttribute('href').split('/').pop();if(map[sl]){var sm=document.createElement('small');sm.textContent=new Intl.DateTimeFormat('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Saigon'}).format(new Date(map[sl]*1000));a.appendChild(sm);}});}).catch(function(){});
   }
 })();
