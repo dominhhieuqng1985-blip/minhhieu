@@ -29,12 +29,12 @@
     fetch('https://voice.vemaybaynhauyen.com/api/news/articles?limit=12'+(cat?'&cat='+encodeURIComponent(cat):''),{cache:'no-store'})
     .then(function(r){return r.ok?r.json():null;}).then(function(d){
       if(!d||!d.articles)return;
-      var items=d.articles.filter(function(a){return a.cover||a.url.indexOf('/bai-viet/doc')===0;}).slice(0,6);
+      var items=d.articles.filter(function(a){return a.url.indexOf('/bai-viet/doc')>=0;}).slice(0,6);
       if(!items.length)return;
       function esc(x){return String(x==null?'':x).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
       function dt(ts){try{return new Intl.DateTimeFormat('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Saigon'}).format(new Date(ts*1000));}catch(e){return '';}}
       var sec=document.createElement('section');sec.className='section shell cms-sec';
-      sec.innerHTML='<div class="sec-head"><h2>'+(cat?'Bài mới trong chuyên mục':'Mới từ tòa soạn')+'</h2><p>Cập nhật hằng ngày từ MINH HIẾU AI.</p><a class="see" href="/bai-viet">Xem thêm →</a></div>'+
+      sec.innerHTML='<div class="sec-head"><h2>'+(cat?'Bài mới trong chuyên mục':'Bài mới nhất')+'</h2><p>Cập nhật hằng ngày từ MINH HIẾU AI.</p><a class="see" href="/bai-viet">Xem thêm →</a></div>'+
       '<div class="cms-grid">'+items.map(function(a){
         return '<article class="cms-card">'+(a.cover?'<a href="'+esc(a.url)+'"><img src="'+esc(a.cover)+'" alt="'+esc(a.cover_alt||a.title)+'" loading="lazy"></a>':'')+
         '<div class="cms-body"><a class="kicker" href="/chuyen-muc/'+esc(a.category_id)+'">'+esc(a.category_label||a.category_id)+'</a>'+
@@ -44,11 +44,194 @@
       anchor.insertAdjacentElement('afterend',sec);
     }).catch(function(){});
   })();
+  // NEWS-SEARCH: trang tim kiem that cho kinh lup.
+  (function(){
+    var root=document.querySelector('[data-news-search]');if(!root)return;
+    var API='https://voice.vemaybaynhauyen.com';
+    var form=root.querySelector('form'),qEl=root.querySelector('[name=q]'),
+        catEl=root.querySelector('[name=cat]'),out=root.querySelector('.search-results'),
+        status=root.querySelector('.search-status'),more=root.querySelector('.search-more');
+    var cursor='',timer=0;
+    function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+    function dt(ts){try{return new Intl.DateTimeFormat('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Saigon'}).format(new Date(ts*1000));}catch(e){return '';}}
+    function card(a){
+      return '<article class="search-card">'+(a.cover?'<a class="search-thumb" href="'+esc(a.url)+'"><img src="'+esc(a.cover)+'" alt="'+esc(a.cover_alt||a.title)+'" loading="lazy"></a>':'')+
+      '<div><a class="kicker" href="/chuyen-muc/'+esc(a.category.id)+'">'+esc(a.category.label||a.category.name)+'</a>'+
+      '<h3><a href="'+esc(a.url)+'">'+esc(a.title)+'</a></h3><p>'+esc(a.excerpt)+'</p>'+
+      '<div class="story-meta"><time>'+dt(a.published_at)+'</time><span>'+a.comment_count+' ý kiến</span><span>'+a.views+' lượt xem</span></div></div></article>';
+    }
+    function run(reset){
+      var q=qEl.value.trim(),cat=catEl.value;
+      if(reset){cursor='';out.innerHTML='';}
+      status.textContent='Đang tìm…';more.classList.add('hidden');
+      var url=API+'/api/news/v1/articles?limit=20&sort=latest'+
+        (q?'&q='+encodeURIComponent(q):'')+(cat?'&cat='+encodeURIComponent(cat):'')+
+        (cursor?'&cursor='+encodeURIComponent(cursor):'');
+      fetch(url,{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+        if(!d.ok)throw new Error('bad');
+        var items=d.articles||[];
+        out.insertAdjacentHTML('beforeend',items.map(card).join(''));
+        cursor=d.next_cursor||'';
+        more.classList.toggle('hidden',!d.has_more);
+        status.textContent=q?('Kết quả cho “'+q+'”'+(items.length?'':' — chưa tìm thấy bài phù hợp.')):'Bài viết mới nhất';
+        if(reset&&!items.length)out.innerHTML='<p class="search-empty">Chưa có bài phù hợp. Thử từ khóa ngắn hơn hoặc chọn chuyên mục khác.</p>';
+        var u=new URL(location.href);
+        if(q)u.searchParams.set('q',q);else u.searchParams.delete('q');
+        if(cat)u.searchParams.set('cat',cat);else u.searchParams.delete('cat');
+        history.replaceState(null,'',u.pathname+u.search);
+      }).catch(function(){status.textContent='Chưa tìm được lúc này. Kiểm tra kết nối rồi thử lại.';});
+    }
+    form.addEventListener('submit',function(ev){ev.preventDefault();run(true);});
+    qEl.addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(function(){run(true);},450);});
+    catEl.addEventListener('change',function(){run(true);});
+    more.onclick=function(){run(false);};
+    var params=new URLSearchParams(location.search);
+    qEl.value=params.get('q')||'';catEl.value=params.get('cat')||'';
+    run(true);setTimeout(function(){qEl.focus();},250);
+  })();
+  // NEWS-COMMENTS: bo cuc Y kien kieu bao dien tu (desktop + mobile).
+  (function(){
+    var slug='';
+    var holder=document.querySelector('[data-news-comments]');
+    if(holder)slug=holder.getAttribute('data-slug')||'';
+    if(!slug&&document.body.classList.contains('dmh-article')){
+      slug=location.pathname.split('/').filter(Boolean).pop()||'';
+    }
+    if(!slug||slug==='doc')return;
+    var API='https://voice.vemaybaynhauyen.com';
+    var sec=holder||document.createElement('section');
+    sec.className='dmh-comments';sec.id='y-kien';
+    if(!holder){
+      var main=document.querySelector('main');
+      if(!main)return;
+      main.insertAdjacentElement('afterend',sec);
+    }
+    var sort='interested',offset=0,total=0,started=Date.now(),replyTo=0;
+    var visitor='';
+    try{
+      visitor=localStorage.getItem('dmh-news-visitor')||'';
+      if(!visitor){visitor='v'+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);localStorage.setItem('dmh-news-visitor',visitor);}
+    }catch(e){visitor='v'+Date.now().toString(36)+Math.random().toString(36).slice(2);}
+    var savedName='';try{savedName=localStorage.getItem('dmh-news-name')||'';}catch(e){}
+    sec.innerHTML=
+      '<div class="cmt-head"><h2>Ý kiến <span data-cmt-total>(0)</span></h2>'+
+      '<div class="cmt-sort" role="tablist" aria-label="Sắp xếp bình luận">'+
+      '<button type="button" data-sort="interested" class="on">Quan tâm nhất</button>'+
+      '<button type="button" data-sort="newest">Mới nhất</button>'+
+      '<button type="button" data-sort="oldest">Cũ nhất</button></div></div>'+
+      '<p class="cmt-rules">Vui lòng tuân thủ quy định khi chia sẻ quan điểm. Không đăng liên kết lừa đảo, quảng cáo, số điện thoại hoặc nội dung xúc phạm.</p>'+
+      '<form class="cmt-form" novalidate>'+
+      '<div class="cmt-avatar cmt-me" aria-hidden="true">?</div><div class="cmt-fields">'+
+      '<input class="cmt-name" maxlength="60" autocomplete="name" placeholder="Tên hiển thị" aria-label="Tên hiển thị">'+
+      '<textarea class="cmt-body" maxlength="1000" rows="3" placeholder="Chia sẻ ý kiến của bạn…" aria-label="Nội dung bình luận"></textarea>'+
+      '<input class="cmt-honey" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">'+
+      '<div class="cmt-form-foot"><span class="cmt-count">0/1000</span><span class="cmt-replying"></span>'+
+      '<button type="button" class="cmt-cancel hidden">Hủy trả lời</button>'+
+      '<button type="submit" class="cmt-send">Gửi</button></div>'+
+      '<p class="cmt-msg" role="status"></p></div></form>'+
+      '<div class="cmt-list"><p class="cmt-empty">Đang tải ý kiến…</p></div>'+
+      '<button type="button" class="cmt-more hidden">Xem thêm ý kiến</button>';
+    var list=sec.querySelector('.cmt-list'),msg=sec.querySelector('.cmt-msg');
+    var nameEl=sec.querySelector('.cmt-name'),bodyEl=sec.querySelector('.cmt-body');
+    nameEl.value=savedName;
+    function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+    function initials(n){var p=String(n||'?').trim().split(/\s+/);return ((p[0]||'?')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase();}
+    function color(n){var h=0;for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))%360;return 'hsl('+h+' 55% 42%)';}
+    function when(ts){
+      var s=Math.max(0,Math.floor(Date.now()/1000-ts));
+      if(s<60)return 'Vừa xong';if(s<3600)return Math.floor(s/60)+' phút trước';
+      if(s<86400)return Math.floor(s/3600)+' giờ trước';
+      try{return new Intl.DateTimeFormat('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Saigon'}).format(new Date(ts*1000));}catch(e){return '';}
+    }
+    function item(c,reply){
+      var liked=false;try{liked=localStorage.getItem('dmh-cmt-like-'+c.id)==='1';}catch(e){}
+      return '<article class="cmt-item'+(reply?' cmt-reply':'')+'" data-id="'+c.id+'">'+
+      '<div class="cmt-avatar" style="background:'+color(c.name)+'">'+esc(initials(c.name))+'</div>'+
+      '<div class="cmt-main"><div class="cmt-meta"><strong>'+esc(c.name)+'</strong>'+
+      (c.is_admin?'<span class="cmt-badge">Chủ trang</span>':'')+
+      '<time>'+esc(when(c.created_at))+'</time></div>'+
+      '<p>'+esc(c.body).replace(/\n/g,'<br>')+'</p>'+
+      '<div class="cmt-actions"><button type="button" data-act="like" class="'+(liked?'on':'')+'">Thích'+(c.likes?' ('+c.likes+')':'')+'</button>'+
+      '<button type="button" data-act="reply">Trả lời</button>'+
+      '<button type="button" data-act="report">Báo cáo</button></div>'+
+      ((c.replies&&c.replies.length)?'<div class="cmt-replies">'+c.replies.map(function(r){return item(r,true);}).join('')+'</div>':'')+
+      '</div></article>';
+    }
+    function load(reset){
+      if(reset){offset=0;list.innerHTML='<p class="cmt-empty">Đang tải ý kiến…</p>';}
+      fetch(API+'/api/news/v1/comments?slug='+encodeURIComponent(slug)+'&sort='+sort+'&limit=20&offset='+offset,{cache:'no-store'})
+      .then(function(r){return r.json();}).then(function(d){
+        if(!d.ok){list.innerHTML='<p class="cmt-empty">Chưa tải được ý kiến.</p>';return;}
+        total=d.total||0;sec.querySelector('[data-cmt-total]').textContent='('+total+')';
+        var html=(d.comments||[]).map(function(c){return item(c,false);}).join('');
+        if(reset)list.innerHTML=html||'<p class="cmt-empty">Chưa có ý kiến nào. Hãy là người đầu tiên chia sẻ quan điểm.</p>';
+        else list.insertAdjacentHTML('beforeend',html);
+        offset+=(d.comments||[]).length;
+        sec.querySelector('.cmt-more').classList.toggle('hidden',!d.has_more);
+        if(d.enabled===false){sec.querySelector('.cmt-form').classList.add('hidden');msg.textContent='Bình luận đang tạm đóng.';}
+      }).catch(function(){list.innerHTML='<p class="cmt-empty">Chưa tải được ý kiến. Kiểm tra kết nối rồi tải lại trang.</p>';});
+    }
+    sec.querySelectorAll('[data-sort]').forEach(function(b){b.onclick=function(){
+      sort=b.getAttribute('data-sort');
+      sec.querySelectorAll('[data-sort]').forEach(function(x){x.classList.toggle('on',x===b);});
+      load(true);
+    };});
+    sec.querySelector('.cmt-more').onclick=function(){load(false);};
+    bodyEl.addEventListener('input',function(){sec.querySelector('.cmt-count').textContent=bodyEl.value.length+'/1000';});
+    nameEl.addEventListener('input',function(){sec.querySelector('.cmt-me').textContent=initials(nameEl.value||'?');});
+    sec.querySelector('.cmt-me').textContent=initials(savedName||'?');
+    function clearReply(){replyTo=0;sec.querySelector('.cmt-replying').textContent='';sec.querySelector('.cmt-cancel').classList.add('hidden');}
+    sec.querySelector('.cmt-cancel').onclick=clearReply;
+    list.addEventListener('click',function(ev){
+      var b=ev.target.closest('button[data-act]');if(!b)return;
+      var art=b.closest('.cmt-item'),id=+art.getAttribute('data-id'),act=b.getAttribute('data-act');
+      if(act==='reply'){
+        replyTo=id;started=Date.now();
+        sec.querySelector('.cmt-replying').textContent='Đang trả lời bình luận';
+        sec.querySelector('.cmt-cancel').classList.remove('hidden');
+        sec.querySelector('.cmt-form').scrollIntoView({behavior:'smooth',block:'center'});
+        setTimeout(function(){bodyEl.focus();},350);return;
+      }
+      if(act==='report'&&!confirm('Báo cáo bình luận này?'))return;
+      b.disabled=true;
+      fetch(API+'/api/news/v1/comments/'+act,{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({id:id,visitor:visitor})})
+      .then(function(r){return r.json();}).then(function(d){
+        b.disabled=false;
+        if(!d.ok){msg.textContent=d.error||'Chưa thực hiện được.';return;}
+        if(act==='like'){
+          try{localStorage.setItem('dmh-cmt-like-'+id,d.liked?'1':'0');}catch(e){}
+          b.classList.toggle('on',!!d.liked);b.textContent='Thích'+(d.likes?' ('+d.likes+')':'');
+        }else{msg.textContent=d.message||'Đã gửi báo cáo.';}
+      }).catch(function(){b.disabled=false;msg.textContent='Mất kết nối, thử lại giúp mình.';});
+    });
+    sec.querySelector('.cmt-form').addEventListener('submit',function(ev){
+      ev.preventDefault();msg.textContent='';
+      var name=nameEl.value.trim(),body=bodyEl.value.trim();
+      if(name.length<2){msg.textContent='Hãy nhập tên hiển thị.';nameEl.focus();return;}
+      if(body.length<2){msg.textContent='Hãy nhập nội dung bình luận.';bodyEl.focus();return;}
+      var send=sec.querySelector('.cmt-send');send.disabled=true;send.textContent='Đang gửi…';
+      fetch(API+'/api/news/v1/comments',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({slug:slug,name:name,body:body,parent_id:replyTo,
+          website:sec.querySelector('.cmt-honey').value,
+          elapsed_ms:Date.now()-started})})
+      .then(function(r){return r.json().then(function(d){return{status:r.status,d:d};});})
+      .then(function(x){
+        send.disabled=false;send.textContent='Gửi';
+        if(!x.d.ok){msg.textContent=x.d.error||'Chưa gửi được bình luận.';return;}
+        try{localStorage.setItem('dmh-news-name',name);}catch(e){}
+        bodyEl.value='';sec.querySelector('.cmt-count').textContent='0/1000';
+        clearReply();started=Date.now();msg.textContent=x.d.message||'Đã gửi bình luận.';
+        if(x.d.status==='approved')load(true);
+      }).catch(function(){send.disabled=false;send.textContent='Gửi';msg.textContent='Mất kết nối, bình luận chưa được gửi.';});
+    });
+    load(true);
+  })();
   if(!document.body.classList.contains('dmh-article'))return;
   var bar2=document.createElement('div');bar2.className='progress';document.body.appendChild(bar2);
   addEventListener('scroll',function(){var h=document.documentElement;var max=h.scrollHeight-h.clientHeight;bar2.style.width=(max>0?(h.scrollTop/max*100):0)+'%';},{passive:true});
   var cats=[
-    ['ai','AI','/chuyen-muc/ai'],['mh-chat','MH Chat','/chuyen-muc/mh-chat'],
+    ['cong-nghe','Công nghệ','/chuyen-muc/cong-nghe'],['ai','AI','/chuyen-muc/ai'],['dien-thoai','Điện thoại','/chuyen-muc/dien-thoai'],['internet','Internet','/chuyen-muc/internet'],['khoa-hoc','Khoa học','/chuyen-muc/khoa-hoc'],['mh-chat','MH Chat','/chuyen-muc/mh-chat'],
     ['giong-noi-ai','Giọng Nói AI','/chuyen-muc/giong-noi-ai'],['studio','Studio','/chuyen-muc/studio'],
     ['bao-mat','Bảo mật','/chuyen-muc/bao-mat'],['huong-dan','Hướng dẫn','/chuyen-muc/huong-dan']
   ];
