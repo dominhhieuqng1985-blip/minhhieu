@@ -1,4 +1,5 @@
 (function(){
+  if(window.__dmhNewsLoaded)return;window.__dmhNewsLoaded=true;
   var today=document.querySelector('[data-today]');
   if(today){try{today.textContent=new Intl.DateTimeFormat('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric',timeZone:'Asia/Saigon'}).format(new Date());}catch(e){}}
   // Admin-managed menu: labels/order/visibility can be changed in Admin tổng.
@@ -99,8 +100,11 @@
     }
     if(!slug||slug==='doc')return;
     var API='https://voice.vemaybaynhauyen.com';
-    var sec=holder||document.createElement('section');
-    sec.className='dmh-comments';sec.id='y-kien';
+    var existing=document.querySelectorAll('.dmh-comments,#y-kien');
+    for(var ei=1;ei<existing.length;ei++)existing[ei].remove();
+    if(existing.length&&existing[0].dataset.dmhCommentsReady==='1')return;
+    var sec=holder||existing[0]||document.createElement('section');
+    sec.className='dmh-comments';sec.id='y-kien';sec.dataset.dmhCommentsReady='1';
     if(!holder){
       var main=document.querySelector('main');
       if(!main)return;
@@ -228,7 +232,8 @@
     load(true);
   })();
   if(!document.body.classList.contains('dmh-article'))return;
-  var bar2=document.createElement('div');bar2.className='progress';document.body.appendChild(bar2);
+  document.querySelectorAll('.progress').forEach(function(x,i){if(i)x.remove();});
+  var bar2=document.querySelector('.progress')||document.createElement('div');bar2.className='progress';if(!bar2.parentNode)document.body.appendChild(bar2);
   addEventListener('scroll',function(){var h=document.documentElement;var max=h.scrollHeight-h.clientHeight;bar2.style.width=(max>0?(h.scrollTop/max*100):0)+'%';},{passive:true});
   var cats=[
     ['cong-nghe','Công nghệ','/chuyen-muc/cong-nghe'],['ai','AI','/chuyen-muc/ai'],['dien-thoai','Điện thoại','/chuyen-muc/dien-thoai'],['internet','Internet','/chuyen-muc/internet'],['khoa-hoc','Khoa học','/chuyen-muc/khoa-hoc'],['mh-chat','MH Chat','/chuyen-muc/mh-chat'],
@@ -236,7 +241,7 @@
     ['bao-mat','Bảo mật','/chuyen-muc/bao-mat'],['huong-dan','Hướng dẫn','/chuyen-muc/huong-dan']
   ];
   var wrap=document.querySelector('.wrap');
-  if(wrap){
+  if(wrap&&!document.querySelector('body>.catbar')){
     var nav=document.createElement('nav');nav.className='catbar';nav.setAttribute('aria-label','Chuyên mục');
     nav.innerHTML='<div class="shell catbar-in"><a href="/bai-viet">Mới nhất</a>'+cats.map(function(c){return '<a href="'+c[2]+'">'+c[1]+'</a>';}).join('')+'<a class="catbar-all" href="/bai-viet">Tất cả bài viết</a></div>';
     document.body.insertBefore(nav,wrap);
@@ -251,10 +256,17 @@
   var slug=location.pathname.split('/').filter(Boolean).pop();
   var items=related[slug]||[['Bài viết mới nhất','/bai-viet'],['Chuyên mục AI','/chuyen-muc/ai'],['Hướng dẫn thực hành','/chuyen-muc/huong-dan']];
   var main=document.querySelector('main');
-  if(main){
-    var sec=document.createElement('section');sec.className='related';
-    sec.innerHTML='<h2>Đọc tiếp</h2>'+items.map(function(x){return '<a href="'+x[1]+'">'+x[0]+'</a>';}).join('');
-    main.insertAdjacentElement('afterend',sec);
-    fetch('https://voice.vemaybaynhauyen.com/api/news/articles?limit=30',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d)return;var map={};d.articles.forEach(function(a){map[a.slug]=a.publish_at||a.created_at;});sec.querySelectorAll('a').forEach(function(a){var sl=a.getAttribute('href').split('/').pop();if(map[sl]){var sm=document.createElement('small');sm.textContent=new Intl.DateTimeFormat('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Saigon'}).format(new Date(map[sl]*1000));a.appendChild(sm);}});}).catch(function(){});
+  document.querySelectorAll('body>.related,main>.related,.wrap>.related').forEach(function(x,i){if(i)x.remove();});
+  if(main&&!document.querySelector('.related')){
+    var sec=document.createElement('section');sec.className='related';sec.setAttribute('aria-label','Đọc tiếp');
+    sec.innerHTML='<h2>Đọc tiếp</h2><div class="related-list">'+items.map(function(x){
+      var sl=x[1].split('/').filter(Boolean).pop();
+      var isArticle=x[1].indexOf('/bai-viet/')===0;
+      var thumb=isArticle?'<img src="https://voice.vemaybaynhauyen.com/news-media/cover-'+sl+'.jpg?v=20261212-img2" alt="" loading="lazy" width="1200" height="675">':'<span class="related-mark" aria-hidden="true">›</span>';
+      return '<a class="related-item" href="'+x[1]+'">'+thumb+'<span class="related-copy"><strong>'+x[0]+'</strong></span></a>';
+    }).join('')+'</div>';
+    var comments=document.querySelector('.dmh-comments');
+    if(comments)comments.insertAdjacentElement('beforebegin',sec);else main.insertAdjacentElement('afterend',sec);
+    fetch('https://voice.vemaybaynhauyen.com/api/news/articles?limit=30',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d)return;var map={};d.articles.forEach(function(a){map[a.slug]=a.publish_at||a.created_at;});sec.querySelectorAll('a').forEach(function(a){var sl=a.getAttribute('href').split('/').pop();if(map[sl]){var sm=document.createElement('small');sm.textContent=new Intl.DateTimeFormat('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Saigon'}).format(new Date(map[sl]*1000));(a.querySelector('.related-copy')||a).appendChild(sm);}});}).catch(function(){});
   }
 })();
