@@ -145,3 +145,41 @@ img{max-width:100%;height:auto}
 .list-story,.search-card,.dmh-article .related a.related-item{align-items:start}
 .list-story .story-thumb,.search-card .search-thumb{align-self:start}
 .cms-card{align-self:start}
+
+/* NEWS-IMAGE-UNIFORM (12/12/2026): one 16:9 frame system on every news page.
+   Audit found source covers/inline all 1200x675, but rail/section-row thumbs
+   stretched to full column width (343/538px) beside lead/list/CMS/search frames,
+   so identical images rendered at unrelated heights. Secondary stories now use
+   fixed thumbnail columns; every frame reserves 16:9 even before load/on error. */
+.story-thumb,.lead-thumb,.cms-thumb,.search-thumb,.related-thumb{
+  display:block;width:100%;aspect-ratio:16/9;overflow:hidden;background:#eef2f6;flex:none}
+.story-thumb img,.lead-thumb img,.cms-thumb img,.search-thumb img,.related-thumb img,
+.cms-card img,.search-card img,.related-item img,.article-cover img,.article-inline img,
+.dmh-article main img,.doc figure img,.doc .body img{
+  width:100%;height:100%!important;aspect-ratio:16/9;object-fit:cover;object-position:center;display:block;background:#eef2f6}
+.article-cover,.article-inline{width:min(760px,100%)}
+.article-cover img,.article-inline img,.dmh-article main img,.doc figure img,.doc .body img{height:auto!important}
+.news-img-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#f3f6fa,#e4ebf3);color:#9f224e;font:700 42px Georgia,serif}
+.rail-story,.row-story{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:start}
+.row-story{grid-template-columns:176px minmax(0,1fr);gap:18px}
+.rail-story .story-thumb,.row-story .story-thumb{margin:0}
+.rail-story .story-copy,.row-story .story-copy{min-width:0}
+.rail-story h3{font-size:16.5px}.rail-story p{-webkit-line-clamp:2}
+.row-story h3{font-size:18px}.row-story p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lead-story .story-thumb{margin-bottom:14px}
+.list-story{grid-template-columns:220px minmax(0,1fr)}
+.cms-grid{align-items:stretch}.cms-card{align-self:stretch;height:100%}
+.cms-card .cms-body{display:flex;flex:1;flex-direction:column}.cms-card .cms-date{margin-top:auto;padding-top:8px}
+.search-card{grid-template-columns:260px minmax(0,1fr)}
+.related-item img{width:168px;height:94.5px!important}
+@media(max-width:900px){
+  .rail-story{grid-template-columns:176px minmax(0,1fr)}
+  .row-story{grid-template-columns:176px minmax(0,1fr)}
+}
+@media(max-width:640px){
+  .rail-story{grid-template-columns:118px minmax(0,1fr);gap:12px}
+  .row-story,.list-story,.search-card{grid-template-columns:132px minmax(0,1fr);gap:13px}
+  .rail-story h3{font-size:16px}.row-story h3{font-size:17px}
+  .related-item img{width:118px;height:66.375px!important}
+}
