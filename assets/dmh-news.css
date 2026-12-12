@@ -420,3 +420,46 @@ html,body{overflow-x:clip}
   .latest{gap:18px;padding:16px 0 22px}
   .cms-card h3{font-size:20px}
 }
+
+/* NEWS-CLAMP-BALANCE (12/12/2026): Hieu — right rail titles too long,
+   dragging the column down, images sparse, layout ugly. Every card title
+   and summary now clamps to a fixed line count (display/short title in
+   cards, full title kept on article page + SEO), rail/sub/row/list/cms/
+   search/related/rank share the same rhythm so columns end together. */
+.lead>h1,.lead>.lead-h2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+.lead>.lead-desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rail-story{align-items:start;padding:10px 0}
+.rail-story h3{-webkit-line-clamp:2;min-height:2.7em}
+.sub-story h3{-webkit-line-clamp:2;min-height:2.7em}
+.lead-story h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+.lead-story p{-webkit-line-clamp:2}
+.row-story{align-items:start}
+.row-story h3{-webkit-line-clamp:2}
+.row-story p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.list-story{align-items:start}
+.list-story h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+.list-story p{-webkit-line-clamp:2}
+.cms-card h3{-webkit-line-clamp:2;min-height:2.7em}
+.cms-card p{-webkit-line-clamp:2}
+.search-card{align-items:start}
+.search-card h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+.search-card p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.related-copy strong,.rel-card h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rank span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rank small{-webkit-line-clamp:1}
+.need strong,.need span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.product h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.product p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sec-head h2,.sec-head p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:760px){
+  .lead>h1,.lead>.lead-h2{-webkit-line-clamp:4}
+  .lead>.lead-desc{-webkit-line-clamp:3}
+  .rail-story h3,.sub-story h3{min-height:0}
+  .cms-card h3{-webkit-line-clamp:3;min-height:0}
+  .cms-card p{-webkit-line-clamp:3}
+  .lead-story h3{-webkit-line-clamp:3}
+  .lead-story p{-webkit-line-clamp:3}
+  .list-story h3{-webkit-line-clamp:3}
+  .search-card h3{-webkit-line-clamp:3}
+  .search-card p{-webkit-line-clamp:2}
+}

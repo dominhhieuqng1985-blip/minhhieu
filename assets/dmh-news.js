@@ -61,7 +61,7 @@
       '<div class="cms-grid">'+items.map(function(a){
         return '<article class="cms-card" data-news-slug="'+esc(a.slug)+'"><a class="cms-thumb" href="'+esc(a.url)+'">'+(a.cover?'<img src="'+esc(a.cover)+'" alt="'+esc(a.cover_alt||a.title)+'" loading="lazy" width="1200" height="675">':'<span class="news-img-placeholder" aria-hidden="true">›</span>')+'</a>'+
         '<div class="cms-body"><a class="kicker" href="/chuyen-muc/'+esc(a.category_id)+'">'+esc(a.category_label||a.category_id)+'</a>'+
-        '<h3><a href="'+esc(a.url)+'">'+esc(a.title)+'</a></h3><p>'+esc(a.excerpt)+' <a class="lead-cmt" data-comment-count href="'+esc(a.url)+'#y-kien" aria-label="Xem ý kiến về bài viết"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5z"/></svg><span>0</span></a></p>'+
+        '<h3><a href="'+esc(a.url)+'" title="'+esc(a.title)+'">'+esc(a.display_title||a.short_title||a.title)+'</a></h3><p>'+esc(a.excerpt)+' <a class="lead-cmt" data-comment-count href="'+esc(a.url)+'#y-kien" aria-label="Xem ý kiến về bài viết"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5z"/></svg><span>0</span></a></p>'+
         '<span class="cms-date">'+dt(a.publish_at||a.created_at)+'</span></div></article>';
       }).join('')+'</div>';
       anchor.insertAdjacentElement('afterend',sec);fillCommentCounts();
@@ -80,7 +80,7 @@
     function card(a){
       return '<article class="search-card"><a class="search-thumb" href="'+esc(a.url)+'">'+(a.cover?'<img src="'+esc(a.cover)+'" alt="'+esc(a.cover_alt||a.title)+'" loading="lazy" width="1200" height="675">':'<span class="news-img-placeholder" aria-hidden="true">›</span>')+'</a>'+
       '<div><a class="kicker" href="/chuyen-muc/'+esc(a.category.id)+'">'+esc(a.category.label||a.category.name)+'</a>'+
-      '<h3><a href="'+esc(a.url)+'">'+esc(a.title)+'</a></h3><p>'+esc(a.excerpt)+' <a class="lead-cmt" data-comment-count href="'+esc(a.url)+'#y-kien" aria-label="Xem ý kiến về bài viết"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5z"/></svg><span>0</span></a></p>'+
+      '<h3><a href="'+esc(a.url)+'" title="'+esc(a.title)+'">'+esc(a.display_title||a.short_title||a.title)+'</a></h3><p>'+esc(a.excerpt)+' <a class="lead-cmt" data-comment-count href="'+esc(a.url)+'#y-kien" aria-label="Xem ý kiến về bài viết"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5z"/></svg><span>0</span></a></p>'+
       '<div class="story-meta"><time>'+dt(a.published_at)+'</time><span>'+a.comment_count+' ý kiến</span><span>'+a.views+' lượt xem</span></div></div></article>';
     }
     function run(reset){
