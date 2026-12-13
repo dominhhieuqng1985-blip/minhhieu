@@ -52,7 +52,13 @@
     fetch('https://voice.vemaybaynhauyen.com/api/news/articles?limit=12'+(cat?'&cat='+encodeURIComponent(cat):''),{cache:'no-store'})
     .then(function(r){return r.ok?r.json():null;}).then(function(d){
       if(!d||!d.articles)return;
-      var items=d.articles.filter(function(a){return a.url.indexOf('/bai-viet/doc')>=0;}).slice(0,6);
+      // NEWS-DEDUPE-HOME: never repeat an article already on the page
+      // (static cards carry data-news-slug) or twice within this block.
+      var shown={};document.querySelectorAll('[data-news-slug]').forEach(function(el){shown[el.getAttribute('data-news-slug')]=1;});
+      var items=d.articles.filter(function(a){
+        if(a.url.indexOf('/bai-viet/doc')<0||shown[a.slug])return false;
+        shown[a.slug]=1;return true;
+      }).slice(0,6);
       if(!items.length)return;
       function esc(x){return String(x==null?'':x).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
       function dt(ts){try{return new Intl.DateTimeFormat('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Saigon'}).format(new Date(ts*1000));}catch(e){return '';}}
