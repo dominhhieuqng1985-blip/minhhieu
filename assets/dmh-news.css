@@ -463,3 +463,8 @@ html,body{overflow-x:clip}
   .search-card h3{-webkit-line-clamp:3}
   .search-card p{-webkit-line-clamp:2}
 }
+
+/* NEWS-CMT-ICON (13/12/2026): comment icon stays small inline next to count;
+   public/ tree must carry same CSS as root or the SVG balloons full width. */
+.lead-cmt{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;vertical-align:-2px}
+.lead-cmt svg,[data-comment-count] svg{width:17px!important;height:17px!important;flex:0 0 auto;fill:none;stroke:#757575;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

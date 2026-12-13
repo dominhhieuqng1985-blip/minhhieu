@@ -17,6 +17,28 @@
     }).catch(function(){});
   }
 
+  // NEWS-MOBILE-LEAD: real comment counts inline after lead summaries.
+  var __cmtCounts=null;
+  function fillCommentCounts(){
+    var els=document.querySelectorAll('[data-comment-count]');
+    if(!els.length||!window.fetch)return;
+    if(!__cmtCounts){
+      __cmtCounts=fetch('https://voice.vemaybaynhauyen.com/api/news/v1/articles?limit=50&sort=latest',{cache:'no-store'})
+        .then(function(r){return r.ok?r.json():null;})
+        .then(function(d){var m={};if(d&&d.articles)d.articles.forEach(function(a){m[a.slug]=a.comment_count||0;});return m;})
+        .catch(function(){return {};});
+    }
+    __cmtCounts.then(function(m){
+      els.forEach(function(el){
+        var host=el.closest('[data-news-slug]');
+        var slug=host?host.getAttribute('data-news-slug'):'';
+        var n=(slug&&m[slug]!=null)?m[slug]:0;
+        var s=el.querySelector('span');if(s)s.textContent=n;
+        el.setAttribute('aria-label',n+' ý kiến — xem ý kiến về bài viết');
+      });
+    });
+  }
+  fillCommentCounts();
   // NEWS-CMS-FULL: bai moi tu toa soan (admin /admin/bai-viet),
   // the bai bat buoc anh bia minh hoa; chuyen muc loc theo trang.
   (function(){
@@ -30,19 +52,25 @@
     fetch('https://voice.vemaybaynhauyen.com/api/news/articles?limit=12'+(cat?'&cat='+encodeURIComponent(cat):''),{cache:'no-store'})
     .then(function(r){return r.ok?r.json():null;}).then(function(d){
       if(!d||!d.articles)return;
-      var items=d.articles.filter(function(a){return a.url.indexOf('/bai-viet/doc')>=0;}).slice(0,6);
+      // NEWS-DEDUPE-HOME: never repeat an article already on the page
+      // (static cards carry data-news-slug) or twice within this block.
+      var shown={};document.querySelectorAll('[data-news-slug]').forEach(function(el){shown[el.getAttribute('data-news-slug')]=1;});
+      var items=d.articles.filter(function(a){
+        if(a.url.indexOf('/bai-viet/doc')<0||shown[a.slug])return false;
+        shown[a.slug]=1;return true;
+      }).slice(0,6);
       if(!items.length)return;
       function esc(x){return String(x==null?'':x).replace(/[&<>\"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
       function dt(ts){try{return new Intl.DateTimeFormat('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Saigon'}).format(new Date(ts*1000));}catch(e){return '';}}
       var sec=document.createElement('section');sec.className='section shell cms-sec';
       sec.innerHTML='<div class="sec-head"><h2>'+(cat?'Bài mới trong chuyên mục':'Bài mới nhất')+'</h2><p>Cập nhật hằng ngày từ MINH HIẾU AI.</p><a class="see" href="/bai-viet">Xem thêm →</a></div>'+
       '<div class="cms-grid">'+items.map(function(a){
-        return '<article class="cms-card"><a class="cms-thumb" href="'+esc(a.url)+'">'+(a.cover?'<img src="'+esc(a.cover)+'" alt="'+esc(a.cover_alt||a.title)+'" loading="lazy" width="1200" height="675">':'<span class="news-img-placeholder" aria-hidden="true">›</span>')+'</a>'+
+        return '<article class="cms-card" data-news-slug="'+esc(a.slug)+'"><a class="cms-thumb" href="'+esc(a.url)+'">'+(a.cover?'<img src="'+esc(a.cover)+'" alt="'+esc(a.cover_alt||a.title)+'" loading="lazy" width="1200" height="675">':'<span class="news-img-placeholder" aria-hidden="true">›</span>')+'</a>'+
         '<div class="cms-body"><a class="kicker" href="/chuyen-muc/'+esc(a.category_id)+'">'+esc(a.category_label||a.category_id)+'</a>'+
-        '<h3><a href="'+esc(a.url)+'">'+esc(a.title)+'</a></h3><p>'+esc(a.excerpt)+'</p>'+
+        '<h3><a href="'+esc(a.url)+'" title="'+esc(a.title)+'">'+esc(a.display_title||a.short_title||a.title)+'</a></h3><p>'+esc(a.excerpt)+' <a class="lead-cmt" data-comment-count href="'+esc(a.url)+'#y-kien" aria-label="Xem ý kiến về bài viết"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5z"/></svg><span>0</span></a></p>'+
         '<span class="cms-date">'+dt(a.publish_at||a.created_at)+'</span></div></article>';
       }).join('')+'</div>';
-      anchor.insertAdjacentElement('afterend',sec);
+      anchor.insertAdjacentElement('afterend',sec);fillCommentCounts();
     }).catch(function(){});
   })();
   // NEWS-SEARCH: trang tim kiem that cho kinh lup.
@@ -58,7 +86,7 @@
     function card(a){
       return '<article class="search-card"><a class="search-thumb" href="'+esc(a.url)+'">'+(a.cover?'<img src="'+esc(a.cover)+'" alt="'+esc(a.cover_alt||a.title)+'" loading="lazy" width="1200" height="675">':'<span class="news-img-placeholder" aria-hidden="true">›</span>')+'</a>'+
       '<div><a class="kicker" href="/chuyen-muc/'+esc(a.category.id)+'">'+esc(a.category.label||a.category.name)+'</a>'+
-      '<h3><a href="'+esc(a.url)+'">'+esc(a.title)+'</a></h3><p>'+esc(a.excerpt)+'</p>'+
+      '<h3><a href="'+esc(a.url)+'" title="'+esc(a.title)+'">'+esc(a.display_title||a.short_title||a.title)+'</a></h3><p>'+esc(a.excerpt)+' <a class="lead-cmt" data-comment-count href="'+esc(a.url)+'#y-kien" aria-label="Xem ý kiến về bài viết"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5z"/></svg><span>0</span></a></p>'+
       '<div class="story-meta"><time>'+dt(a.published_at)+'</time><span>'+a.comment_count+' ý kiến</span><span>'+a.views+' lượt xem</span></div></div></article>';
     }
     function run(reset){
