@@ -468,3 +468,8 @@ html,body{overflow-x:clip}
    public/ tree must carry same CSS as root or the SVG balloons full width. */
 .lead-cmt{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;vertical-align:-2px}
 .lead-cmt svg,[data-comment-count] svg{width:17px!important;height:17px!important;flex:0 0 auto;fill:none;stroke:#757575;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* NEWS-CMT-ICON-ALIGN (13/12/2026): icon+count not clipped by clamped excerpt/title */
+.lead-cmt{margin-left:6px;padding:2px 0;line-height:1;vertical-align:-3px}
+p:has(>.lead-cmt){padding-bottom:4px}
+.story h3,.cms-card h3,.lead h1,.lead .lead-h2{line-height:1.35;padding-bottom:3px}
