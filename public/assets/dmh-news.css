@@ -483,3 +483,29 @@ h1,h2,h3,.lead h1,.lead-h2,.story h3,.page-head h1,.brand strong,.logo,.sec-head
 .lead h1,.lead-h2{line-height:1.22!important}
 .dmh-article main p,.dmh-article main li{font-family:"Inter",Arial,sans-serif}
 input,button,select,textarea{font-family:"Inter",Arial,sans-serif}
+
+/* XEM-THEM 14/12/2026: VnExpress-style load-more pill, centered */
+.more,.search-more,.cmt-more,button.more,a.more,.load-more,[data-load-more]{
+  display:inline-flex!important;align-items:center;justify-content:center;gap:7px;
+  min-width:168px;padding:10px 26px!important;margin:22px auto!important;
+  border:1px solid #d7dee8!important;border-radius:999px!important;
+  background:#f7f9fc!important;color:#1769c2!important;
+  font-family:"Inter",Arial,sans-serif!important;font-size:14.5px!important;font-weight:700!important;
+  line-height:1.35;text-decoration:none!important;cursor:pointer;
+  box-shadow:0 1px 2px rgba(23,33,46,.05);
+  transition:background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease}
+.more::after,.search-more::after,.cmt-more::after{content:"›";font-size:19px;line-height:1;font-weight:800;transition:transform .18s ease}
+.more:hover,.search-more:hover,.cmt-more:hover,.load-more:hover,[data-load-more]:hover{
+  background:#1769c2!important;border-color:#1769c2!important;color:#fff!important;
+  box-shadow:0 6px 16px rgba(23,105,194,.22);transform:translateY(-1px)}
+.more:hover::after,.search-more:hover::after,.cmt-more:hover::after{transform:translateX(3px)}
+.more:active,.search-more:active,.cmt-more:active{transform:translateY(0);box-shadow:none}
+.more:focus-visible,.search-more:focus-visible,.cmt-more:focus-visible{outline:3px solid rgba(23,105,194,.28);outline-offset:2px}
+/* center wherever it sits: section footers, lists, search, comments */
+.sec-foot,.section-foot,.list-foot,.more-wrap{text-align:center}
+section>.more,main>.more,.shell>.more,.search-page>.search-more{display:flex!important;width:max-content;max-width:calc(100% - 32px)}
+.sec-head .more,.rail-head .more{min-width:0;padding:7px 16px!important;margin:0!important;font-size:13.5px!important}
+@media(max-width:640px){
+  .more,.search-more,.cmt-more,.load-more,[data-load-more]{min-width:0;width:min(320px,calc(100% - 32px));padding:12px 22px!important;font-size:15px!important}
+  .sec-head .more,.rail-head .more{width:auto;padding:7px 14px!important}
+}
