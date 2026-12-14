@@ -56,7 +56,7 @@
       // (static cards carry data-news-slug) or twice within this block.
       var shown={};document.querySelectorAll('[data-news-slug]').forEach(function(el){shown[el.getAttribute('data-news-slug')]=1;});
       var items=d.articles.filter(function(a){
-        if(a.url.indexOf('/bai-viet/doc')<0||shown[a.slug])return false;
+        if(shown[a.slug])return false;
         shown[a.slug]=1;return true;
       }).slice(0,6);
       if(!items.length)return;
@@ -297,4 +297,18 @@
     if(comments)comments.insertAdjacentElement('beforebegin',sec);else main.insertAdjacentElement('afterend',sec);
     fetch('https://voice.vemaybaynhauyen.com/api/news/articles?limit=30',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(!d)return;var map={};d.articles.forEach(function(a){map[a.slug]=a.publish_at||a.created_at;});sec.querySelectorAll('a').forEach(function(a){var sl=a.getAttribute('href').split('/').pop();if(map[sl]){var sm=document.createElement('small');sm.textContent=new Intl.DateTimeFormat('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Asia/Saigon'}).format(new Date(map[sl]*1000));(a.querySelector('.related-copy')||a).appendChild(sm);}});}).catch(function(){});
   }
+})();
+
+/* PERMALINK 14/12/2026: article links stay on www as /bai-viet/<slug>.html */
+(function(){
+  function fix(a){
+    var h=a.getAttribute('href')||'';
+    var m=h.match(/^(?:https?:\/\/voice\.vemaybaynhauyen\.com)?\/bai-viet\/doc\?slug=([a-z0-9-]+)/);
+    if(m){a.setAttribute('href','/bai-viet/'+m[1]+'.html');return;}
+    m=h.match(/^(?:https?:\/\/www\.vemaybaynhauyen\.com)?(\/bai-viet\/[a-z0-9][a-z0-9-]*?)(\.html)?([#?].*)?$/);
+    if(m&&m[1]!=='/bai-viet/doc')a.setAttribute('href',m[1]+'.html'+(m[3]||''));
+  }
+  function run(){document.querySelectorAll('a[href*="/bai-viet/"]').forEach(fix);}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+  new MutationObserver(run).observe(document.documentElement,{childList:true,subtree:true});
 })();

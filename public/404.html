@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MINH HIẾU AI — Tin công nghệ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/dmh-news.css?v=20261214-vnfont1">
+<style>.doc{max-width:820px;margin:0 auto;padding:28px 20px 40px}.doc h1{font-family:"Noto Serif","Times New Roman",serif;font-size:clamp(28px,4.4vw,42px);line-height:1.22;margin:10px 0 14px}.doc .sapo{font-size:19px;line-height:1.65;color:#334155;font-weight:600}.doc figure{margin:20px 0}.doc figure img{width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;border-radius:4px;display:block}.doc .body{font-size:18px;line-height:1.85}.doc .body h2{font-family:"Noto Serif","Times New Roman",serif;font-size:27px;margin:34px 0 10px}.doc .body a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}</style>
+</head><body>
+<main><article class="doc" id="doc"><p>Đang tải bài viết…</p></article></main>
+<script>
+(function(){
+  var m=location.pathname.match(/^\/bai-viet\/([a-z0-9][a-z0-9-]*?)(?:\.html)?$/);
+  var doc=document.getElementById('doc');
+  function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function notFound(){doc.innerHTML='<h1>Không tìm thấy bài viết</h1><p>Bài có thể đã gỡ hoặc chưa tới giờ đăng. <a href="/bai-viet">Xem bài mới nhất</a>.</p>';}
+  if(!m||m[1]==='doc'){notFound();return;}
+  var slug=m[1];
+  var canon=document.createElement('link');canon.rel='canonical';
+  canon.href='https://www.vemaybaynhauyen.com/bai-viet/'+slug+'.html';document.head.appendChild(canon);
+  fetch('https://voice.vemaybaynhauyen.com/api/news/article?slug='+encodeURIComponent(slug),{cache:'no-store'})
+  .then(function(r){return r.ok?r.json():null;}).then(function(d){
+    if(!d||!d.ok||!d.article){notFound();return;}
+    var a=d.article;document.title=a.title+' — MINH HIẾU AI (DMH)';
+    var tmp=document.createElement('div');tmp.innerHTML=a.content||'';
+    tmp.querySelectorAll('script,style,iframe,object,embed,form,svg,math').forEach(function(e){e.remove();});
+    tmp.querySelectorAll('*').forEach(function(e){
+      Array.prototype.slice.call(e.attributes).forEach(function(at){
+        var n=at.name.toLowerCase(),v=at.value||'';
+        if(n.indexOf('on')===0||n==='style')e.removeAttribute(at.name);
+        if((n==='href'||n==='src')&&/^\s*(javascript|data|vbscript):/i.test(v))e.removeAttribute(at.name);
+      });
+    });
+    if(!tmp.querySelector('p')){
+      var parts=(a.content||'').split(/\n\s*\n/).filter(function(x){return x.trim();});
+      tmp.innerHTML=parts.map(function(x){
+        x=x.trim();
+        if(/^<(h2|h3|h4|ul|ol|blockquote|figure|table|pre|hr|div)\b/i.test(x))return x;
+        return '<p>'+x.replace(/\n/g,'<br>')+'</p>';
+      }).join('');
+      tmp.querySelectorAll('script,style,iframe').forEach(function(e){e.remove();});
+    }
+    tmp.querySelectorAll('a[href^="/bai-viet/"]').forEach(function(e){
+      var h=e.getAttribute('href').match(/^(\/bai-viet\/[a-z0-9][a-z0-9-]*?)(\.html)?([#?].*)?$/);
+      if(h)e.setAttribute('href',h[1]+'.html'+(h[3]||''));
+    });
+    var dt=new Intl.DateTimeFormat('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Saigon'}).format(new Date((a.publish_at||a.created_at)*1000));
+    doc.innerHTML='<nav class="crumb"><a href="/">Trang chủ</a> › <a href="/chuyen-muc/'+esc(a.category_id)+'">'+esc(a.category_label||a.category_id)+'</a></nav>'
+      +'<a class="kicker" href="/chuyen-muc/'+esc(a.category_id)+'">'+esc(a.category_label||'')+'</a>'
+      +'<h1>'+esc(a.title)+'</h1><p class="sapo">'+esc(a.excerpt)+'</p>'
+      +'<div class="article-byline"><span class="by-author">'+esc(a.author||'MINH HIẾU AI')+'</span><time class="by-date">'+esc(dt)+' (GMT+7)</time></div>'
+      +(a.cover?'<figure><img src="'+esc(a.cover)+'" alt="'+esc(a.cover_alt||a.title)+'"></figure>':'')
+      +'<div class="body">'+tmp.innerHTML+'</div>'
+      +'<section class="dmh-comments" data-news-comments data-slug="'+esc(a.slug)+'"></section>';
+    var sc=document.createElement('script');sc.src='/assets/dmh-news.js?v=20261214-permalink1';sc.defer=true;document.body.appendChild(sc);
+  }).catch(notFound);
+})();
+</script>
+</body></html>
