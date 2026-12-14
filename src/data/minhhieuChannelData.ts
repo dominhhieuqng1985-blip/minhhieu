@@ -343,8 +343,9 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "durationSeconds": 8282,
     "thumbnail": "https://i.ytimg.com/vi/Co2OgH2FGr0/hqdefault.jpg",
     "description": "Xuyên Không Về Đại Đường Kích Hoạt Hệ Thống Chọc Tức Cày Điểm Ka - Kênh Minh Hiếu Official VN.",
-    "publishedDate": "Mới cập nhật",
+    "publishedDate": "Video chính thức",
     "isShort": false,
+    "views": "205 lượt xem",
     "id": "mh-v19"
   },
   {
