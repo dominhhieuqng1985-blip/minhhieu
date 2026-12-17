@@ -345,7 +345,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Xuyên Không Về Đại Đường Kích Hoạt Hệ Thống Chọc Tức Cày Điểm Ka - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "242 lượt xem",
+    "views": "246 lượt xem",
     "id": "mh-v19"
   },
   {
@@ -799,14 +799,14 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
   },
   {
     "youtubeId": "vTjN53_61V0",
-    "title": "Trùng Sinh Chê Chồng Bần Hàn Chọn Tài Tử, Ngày Chàng Phong Ng���y Vương Triệt Hạ Thế Gia Khóc Hối Hận",
+    "title": "Trùng Sinh Chê Chồng Bần Hàn Chọn Tài Tử, Ngày Chàng Phong Ngụy Vương Triệt Hạ Thế Gia Khóc Hối Hận",
     "channel": "Minh Hiếu Official VN",
     "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
     "category": "nghe-thuat-sang-tao",
     "duration": "00:60",
     "durationSeconds": 60,
     "thumbnail": "https://i.ytimg.com/vi/vTjN53_61V0/hqdefault.jpg",
-    "description": "Shorts: Trùng Sinh Chê Chồng Bần Hàn Chọn Tài Tử, Ngày Chàng Phong Ng���y Vương Triệt Hạ Thế Gia Khóc Hối Hận - Kênh Minh Hiếu Official VN.",
+    "description": "Shorts: Trùng Sinh Chê Chồng Bần Hàn Chọn Tài Tử, Ngày Chàng Phong Ngụy Vương Triệt Hạ Thế Gia Khóc Hối Hận - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
     "id": "mh-v51"
