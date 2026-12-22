@@ -61,7 +61,7 @@ export const DEFAULT_CHANNEL_PLAYLISTS: PodcastPlaylist[] = [
   },
 ];
 
-// Danh sách toàn bộ 58 video chính thức từ kênh @MinhHieuOfficialvn (Minh Hiếu Official VN)
+// Danh sách toàn bộ 57 video chính thức từ kênh @MinhHieuOfficialvn (Minh Hiếu Official VN)
 export const DEFAULT_VIDEOS: PodcastEpisode[] = [
   {
     "youtubeId": "quoFw5s-d9k",
@@ -75,7 +75,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Ngày vui đôi lứa - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "5 lượt xem",
+    "views": "8 lượt xem",
     "id": "mh-v1"
   },
   {
@@ -140,14 +140,14 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
   },
   {
     "youtubeId": "03FG4Z40Su4",
-    "title": "Con nước chở tình đi",
+    "title": "Con nước chở t��nh đi",
     "channel": "Minh Hiếu Official VN",
     "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
     "category": "nghe-thuat-sang-tao",
     "duration": "05:03",
     "durationSeconds": 303,
     "thumbnail": "https://i.ytimg.com/vi/03FG4Z40Su4/hqdefault.jpg",
-    "description": "Con nước chở tình đi - Kênh Minh Hiếu Official VN.",
+    "description": "Con nước chở t��nh đi - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "4 lượt xem",
@@ -315,7 +315,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Xuyên Không Thành Thái Tử Ăn Mày, Anh Nhặt Tú Cầu Cưới Vợ Xấu Thức Tỉnh Thần Vương Hệ Thống - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "17 lượt xem",
+    "views": "20 lượt xem",
     "id": "mh-v17"
   },
   {
@@ -345,7 +345,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Xuyên Không Về Đại Đường Kích Hoạt Hệ Thống Chọc Tức Cày Điểm Ka - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "378 lượt xem",
+    "views": "380 lượt xem",
     "id": "mh-v19"
   },
   {
@@ -894,20 +894,6 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "YouTube Shorts",
     "isShort": true,
     "id": "mh-v57"
-  },
-  {
-    "youtubeId": "SrFmx2uWgxk",
-    "title": "Xuyên Không Hai Thế Giới Cứu Chồng Thiên Tài Vợ Bao Mỹ Nam 100 Lượng Vàng Khiến Tướng Quân Phát Điên",
-    "channel": "Minh Hiếu Official VN",
-    "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
-    "category": "nghe-thuat-sang-tao",
-    "duration": "00:60",
-    "durationSeconds": 60,
-    "thumbnail": "https://i.ytimg.com/vi/SrFmx2uWgxk/hqdefault.jpg",
-    "description": "Shorts: Xuyên Không Hai Thế Giới Cứu Chồng Thiên Tài Vợ Bao Mỹ Nam 100 Lượng Vàng Khiến Tướng Quân Phát Điên - Kênh Minh Hiếu Official VN.",
-    "publishedDate": "YouTube Shorts",
-    "isShort": true,
-    "id": "mh-v58"
   }
 ];
 
