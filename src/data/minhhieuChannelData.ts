@@ -90,7 +90,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Podcast công nghệ: Việt Nam làm chủ khoảng 85% công nghệ lõi mạng 5G - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "3 lượt xem",
+    "views": "4 lượt xem",
     "id": "mh-v2"
   },
   {
