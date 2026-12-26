@@ -61,8 +61,23 @@ export const DEFAULT_CHANNEL_PLAYLISTS: PodcastPlaylist[] = [
   },
 ];
 
-// Danh sách toàn bộ 81 video chính thức từ kênh @MinhHieuOfficialvn (Minh Hiếu Official VN)
+// Danh sách toàn bộ 82 video chính thức từ kênh @MinhHieuOfficialvn (Minh Hiếu Official VN)
 export const DEFAULT_VIDEOS: PodcastEpisode[] = [
+  {
+    "youtubeId": "LPVqiVdF_7I",
+    "title": "Podcast tin tức: Điểm tin ngày 26/12/2026",
+    "channel": "Minh Hiếu Official VN",
+    "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
+    "category": "nghe-thuat-sang-tao",
+    "duration": "4:48",
+    "durationSeconds": 288,
+    "thumbnail": "https://i.ytimg.com/vi/LPVqiVdF_7I/hqdefault.jpg",
+    "description": "Podcast tin tức: Điểm tin ngày 26/12/2026 - Kênh Minh Hiếu Official VN.",
+    "publishedDate": "Video chính thức",
+    "isShort": false,
+    "views": "1 lượt xem",
+    "id": "mh-v1"
+  },
   {
     "youtubeId": "lArM3rGEwIQ",
     "title": "Podcast thể thao: Đề cử Vận động viên tiêu biểu toàn quốc 2026",
@@ -76,7 +91,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "1 lượt xem",
-    "id": "mh-v1"
+    "id": "mh-v2"
   },
   {
     "youtubeId": "aNZuDl0YUHM",
@@ -91,7 +106,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "2 lượt xem",
-    "id": "mh-v2"
+    "id": "mh-v3"
   },
   {
     "youtubeId": "RHa_c--R-yI",
@@ -106,7 +121,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "1 lượt xem",
-    "id": "mh-v3"
+    "id": "mh-v4"
   },
   {
     "youtubeId": "qEqq0WvmFVQ",
@@ -121,7 +136,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "4 lượt xem",
-    "id": "mh-v4"
+    "id": "mh-v5"
   },
   {
     "youtubeId": "8_URWl0u_bw",
@@ -136,7 +151,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "1 lượt xem",
-    "id": "mh-v5"
+    "id": "mh-v6"
   },
   {
     "youtubeId": "aPfrBeI1I6c",
@@ -151,7 +166,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "1 lượt xem",
-    "id": "mh-v6"
+    "id": "mh-v7"
   },
   {
     "youtubeId": "yfLksZLKikI",
@@ -166,7 +181,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "1 lượt xem",
-    "id": "mh-v7"
+    "id": "mh-v8"
   },
   {
     "youtubeId": "Pxjj98hMXMk",
@@ -181,7 +196,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "1 lượt xem",
-    "id": "mh-v8"
+    "id": "mh-v9"
   },
   {
     "youtubeId": "XEC7p24Ro5M",
@@ -196,7 +211,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "1 lượt xem",
-    "id": "mh-v9"
+    "id": "mh-v10"
   },
   {
     "youtubeId": "u5Ris9t1WQg",
@@ -211,7 +226,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "2 lượt xem",
-    "id": "mh-v10"
+    "id": "mh-v11"
   },
   {
     "youtubeId": "6HlMroF93ac",
@@ -226,7 +241,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "2 lượt xem",
-    "id": "mh-v11"
+    "id": "mh-v12"
   },
   {
     "youtubeId": "zYuOCSHa1jc",
@@ -241,7 +256,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "2 lượt xem",
-    "id": "mh-v12"
+    "id": "mh-v13"
   },
   {
     "youtubeId": "bdVrU2jeUQc",
@@ -256,7 +271,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "3 lượt xem",
-    "id": "mh-v13"
+    "id": "mh-v14"
   },
   {
     "youtubeId": "YCwYI1x90ew",
@@ -271,7 +286,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "0 lượt xem",
-    "id": "mh-v14"
+    "id": "mh-v15"
   },
   {
     "youtubeId": "kGNsoq1B2FU",
@@ -286,7 +301,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "0 lượt xem",
-    "id": "mh-v15"
+    "id": "mh-v16"
   },
   {
     "youtubeId": "fE9PnKt2bfk",
@@ -301,7 +316,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "0 lượt xem",
-    "id": "mh-v16"
+    "id": "mh-v17"
   },
   {
     "youtubeId": "QRHaAXsfzVw",
@@ -316,7 +331,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "0 lượt xem",
-    "id": "mh-v17"
+    "id": "mh-v18"
   },
   {
     "youtubeId": "0aEukkZkk8I",
@@ -331,7 +346,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "1 lượt xem",
-    "id": "mh-v18"
+    "id": "mh-v19"
   },
   {
     "youtubeId": "VfX3QT2mJzQ",
@@ -346,7 +361,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "1 lượt xem",
-    "id": "mh-v19"
+    "id": "mh-v20"
   },
   {
     "youtubeId": "MTYyMz0LQ6Y",
@@ -361,7 +376,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "0 lượt xem",
-    "id": "mh-v20"
+    "id": "mh-v21"
   },
   {
     "youtubeId": "xMeWJW5cXG0",
@@ -376,7 +391,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "0 lượt xem",
-    "id": "mh-v21"
+    "id": "mh-v22"
   },
   {
     "youtubeId": "vVM5e2TA2Hs",
@@ -391,7 +406,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "0 lượt xem",
-    "id": "mh-v22"
+    "id": "mh-v23"
   },
   {
     "youtubeId": "lnfYTJz263o",
@@ -406,7 +421,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "0 lượt xem",
-    "id": "mh-v23"
+    "id": "mh-v24"
   },
   {
     "youtubeId": "bH_nS31CZKA",
@@ -421,7 +436,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "1 lượt xem",
-    "id": "mh-v24"
+    "id": "mh-v25"
   },
   {
     "youtubeId": "quoFw5s-d9k",
@@ -436,7 +451,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "9 lượt xem",
-    "id": "mh-v25"
+    "id": "mh-v26"
   },
   {
     "youtubeId": "fDNmrC9tbmQ",
@@ -451,7 +466,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "9 lượt xem",
-    "id": "mh-v26"
+    "id": "mh-v27"
   },
   {
     "youtubeId": "00_wDwTVVoo",
@@ -466,7 +481,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "9 lượt xem",
-    "id": "mh-v27"
+    "id": "mh-v28"
   },
   {
     "youtubeId": "iR29yJMR5go",
@@ -481,7 +496,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "6 lượt xem",
-    "id": "mh-v28"
+    "id": "mh-v29"
   },
   {
     "youtubeId": "6ITpsytCz4g",
@@ -496,7 +511,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "7 lượt xem",
-    "id": "mh-v29"
+    "id": "mh-v30"
   },
   {
     "youtubeId": "03FG4Z40Su4",
@@ -511,7 +526,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "4 lượt xem",
-    "id": "mh-v30"
+    "id": "mh-v31"
   },
   {
     "youtubeId": "RkMbqd8SSAE",
@@ -526,7 +541,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "9 lượt xem",
-    "id": "mh-v31"
+    "id": "mh-v32"
   },
   {
     "youtubeId": "GdRhmA5q3tg",
@@ -541,7 +556,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "10 lượt xem",
-    "id": "mh-v32"
+    "id": "mh-v33"
   },
   {
     "youtubeId": "GyYl2W_mSDM",
@@ -556,7 +571,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "8 lượt xem",
-    "id": "mh-v33"
+    "id": "mh-v34"
   },
   {
     "youtubeId": "OpDtPFMhvPw",
@@ -571,7 +586,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "7 lượt xem",
-    "id": "mh-v34"
+    "id": "mh-v35"
   },
   {
     "youtubeId": "cK6N3YsNGqQ",
@@ -586,7 +601,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "6 lượt xem",
-    "id": "mh-v35"
+    "id": "mh-v36"
   },
   {
     "youtubeId": "ifZyisgYN4c",
@@ -601,7 +616,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "8 lượt xem",
-    "id": "mh-v36"
+    "id": "mh-v37"
   },
   {
     "youtubeId": "v9_PxCgnDuc",
@@ -616,7 +631,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "17 lượt xem",
-    "id": "mh-v37"
+    "id": "mh-v38"
   },
   {
     "youtubeId": "YhtH3rKt_gE",
@@ -631,7 +646,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "14 lượt xem",
-    "id": "mh-v38"
+    "id": "mh-v39"
   },
   {
     "youtubeId": "hUBBxFRsKW4",
@@ -646,7 +661,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "14 lượt xem",
-    "id": "mh-v39"
+    "id": "mh-v40"
   },
   {
     "youtubeId": "zNiMLKn1nSc",
@@ -661,7 +676,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "25 lượt xem",
-    "id": "mh-v40"
+    "id": "mh-v41"
   },
   {
     "youtubeId": "nYEf-DT6MOA",
@@ -676,7 +691,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "21 lượt xem",
-    "id": "mh-v41"
+    "id": "mh-v42"
   },
   {
     "youtubeId": "Crm7PI8WA5k",
@@ -691,7 +706,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "7 lượt xem",
-    "id": "mh-v42"
+    "id": "mh-v43"
   },
   {
     "youtubeId": "Co2OgH2FGr0",
@@ -706,7 +721,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "386 lượt xem",
-    "id": "mh-v43"
+    "id": "mh-v44"
   },
   {
     "youtubeId": "PmR-0mHv4wU",
@@ -721,7 +736,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "19 lượt xem",
-    "id": "mh-v44"
+    "id": "mh-v45"
   },
   {
     "youtubeId": "mUBFf4cZzK8",
@@ -736,7 +751,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "19 lượt xem",
-    "id": "mh-v45"
+    "id": "mh-v46"
   },
   {
     "youtubeId": "wWLTeDAW8g0",
@@ -751,7 +766,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "60 lượt xem",
-    "id": "mh-v46"
+    "id": "mh-v47"
   },
   {
     "youtubeId": "RBDiyKI0sH0",
@@ -766,7 +781,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "11 lượt xem",
-    "id": "mh-v47"
+    "id": "mh-v48"
   },
   {
     "youtubeId": "oB3xmS-kP0Y",
@@ -781,7 +796,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "0 lượt xem",
-    "id": "mh-v48"
+    "id": "mh-v49"
   },
   {
     "youtubeId": "BWzOmHQsbBA",
@@ -796,7 +811,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "12 lượt xem",
-    "id": "mh-v49"
+    "id": "mh-v50"
   },
   {
     "youtubeId": "B2CijJhm3Gs",
@@ -811,7 +826,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "13 lượt xem",
-    "id": "mh-v50"
+    "id": "mh-v51"
   },
   {
     "youtubeId": "YEGhthGa8fE",
@@ -826,7 +841,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "18 lượt xem",
-    "id": "mh-v51"
+    "id": "mh-v52"
   },
   {
     "youtubeId": "CbpHoTtUulQ",
@@ -841,7 +856,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "2 lượt xem",
-    "id": "mh-v52"
+    "id": "mh-v53"
   },
   {
     "youtubeId": "aUVV8wlj1KE",
@@ -856,7 +871,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "7 lượt xem",
-    "id": "mh-v53"
+    "id": "mh-v54"
   },
   {
     "youtubeId": "P0MxHN62ZMs",
@@ -871,7 +886,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "12 lượt xem",
-    "id": "mh-v54"
+    "id": "mh-v55"
   },
   {
     "youtubeId": "RLuGfOlOVvo",
@@ -886,7 +901,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "13 lượt xem",
-    "id": "mh-v55"
+    "id": "mh-v56"
   },
   {
     "youtubeId": "sFx3g_fZAcY",
@@ -901,7 +916,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "13 lượt xem",
-    "id": "mh-v56"
+    "id": "mh-v57"
   },
   {
     "youtubeId": "OrUyLBzMNqg",
@@ -915,7 +930,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "tâm an đờ nở hoa - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Mới cập nhật",
     "isShort": false,
-    "id": "mh-v57"
+    "id": "mh-v58"
   },
   {
     "youtubeId": "U7ucFrkJ6ok",
@@ -930,7 +945,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "9 lượt xem",
-    "id": "mh-v58"
+    "id": "mh-v59"
   },
   {
     "youtubeId": "NmUVqZoAcWk",
@@ -945,7 +960,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "3 lượt xem",
-    "id": "mh-v59"
+    "id": "mh-v60"
   },
   {
     "youtubeId": "zcXkuUKHgBw",
@@ -959,7 +974,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: nhất kiếm phá cửu thiên - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v60"
+    "id": "mh-v61"
   },
   {
     "youtubeId": "sukb8JcMDvQ",
@@ -973,7 +988,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: Thiếu nữ thầm yêu ngài A Nan được đức phật cảm hóa - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v61"
+    "id": "mh-v62"
   },
   {
     "youtubeId": "f1nk0-rwyI4",
@@ -987,7 +1002,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: 🙏 Lần đầu Đức Phật trở về gặp cha sau khi thành đạo - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v62"
+    "id": "mh-v63"
   },
   {
     "youtubeId": "CA0LEy6twmE",
@@ -1001,21 +1016,21 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: Tập 5: căn nhà cuối con đường #xuyênkhông #phimreview #phimai #tap5 - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v63"
+    "id": "mh-v64"
   },
   {
     "youtubeId": "lpiKfekPrgc",
-    "title": "T��p 4: căn nhà ở cuối con đường",
+    "title": "Tập 4: căn nhà ở cuối con đường",
     "channel": "Minh Hiếu Official VN",
     "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
     "category": "nghe-thuat-sang-tao",
     "duration": "00:60",
     "durationSeconds": 60,
     "thumbnail": "https://i.ytimg.com/vi/lpiKfekPrgc/hqdefault.jpg",
-    "description": "Shorts: T��p 4: căn nhà ở cuối con đường - Kênh Minh Hiếu Official VN.",
+    "description": "Shorts: Tập 4: căn nhà ở cuối con đường - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v64"
+    "id": "mh-v65"
   },
   {
     "youtubeId": "OILEwjXxeRY",
@@ -1029,7 +1044,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: Tập 3 căn nhà cuối con đường - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v65"
+    "id": "mh-v66"
   },
   {
     "youtubeId": "CfhZWC1nfLQ",
@@ -1043,7 +1058,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: Tập 2 căn nhà cuối con đường - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v66"
+    "id": "mh-v67"
   },
   {
     "youtubeId": "MClIjQqrSe4",
@@ -1057,7 +1072,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: Tập 1 : căn nhà cuối con đường - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v67"
+    "id": "mh-v68"
   },
   {
     "youtubeId": "jDKfuwqPGYI",
@@ -1071,7 +1086,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: bước chân đi #xuyênkhông - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v68"
+    "id": "mh-v69"
   },
   {
     "youtubeId": "qtZ7GUXxMXw",
@@ -1085,7 +1100,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: Bị Nữ Đế Phế Bỏ Ngay Lúc Phong Thiện, Anh Thức Tỉnh Hệ Thống Tu Vi Khiến Vạn Quân Quỳ Phục - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v69"
+    "id": "mh-v70"
   },
   {
     "youtubeId": "YyHu65wH1nI",
@@ -1099,7 +1114,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: Rơi Xuống Vực Nhặt Được Thần Dược Trăm Năm,Chàng Trai Thức Tỉnh Công Pháp Vô Địch Chấn Động Tiên Môn - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v70"
+    "id": "mh-v71"
   },
   {
     "youtubeId": "QVAqtv7RUoc",
@@ -1113,7 +1128,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: Xuyên Không Thành Hoàng Đế, 3 Ngày Sau 30 Vạn Phản Quân Công Thành, Anh Dùng Hóa Học Cứu Cả Đại Càn - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v71"
+    "id": "mh-v72"
   },
   {
     "youtubeId": "lzZ0wzFczDs",
@@ -1127,7 +1142,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: Xuyên Không Về Đại Đường, Mở Siêu Thị Bán Que Cay Cho Hoàng Đế Cả Triều Đình Mê Mẩn Tranh Nhau Mua - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v72"
+    "id": "mh-v73"
   },
   {
     "youtubeId": "3_G3f_60Eas",
@@ -1141,7 +1156,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: Phần 1-3 | Xuyên Không Thành Phế Vật , Dùng Trí Tuệ Hiện Đại Thâu Tóm 30 Vạn Thiết Kỵ Lập Quốc - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v73"
+    "id": "mh-v74"
   },
   {
     "youtubeId": "9Fv89Pveh14",
@@ -1155,7 +1170,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: P2 | Xuyên Không Giữa 2 Thế Giới, Bỏ Bạn Gái Đào Mỏ Mang Hàng Hiện Đại Buôn Sang Cổ Đại Thành Phú Hộ - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v74"
+    "id": "mh-v75"
   },
   {
     "youtubeId": "vTjN53_61V0",
@@ -1169,7 +1184,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: Trùng Sinh Chê Chồng Bần Hàn Chọn Tài Tử, Ngày Chàng Phong Ngụy Vương Triệt Hạ Thế Gia Khóc Hối Hận - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v75"
+    "id": "mh-v76"
   },
   {
     "youtubeId": "6uXYBV3athU",
@@ -1183,7 +1198,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: P1 Xuyên Không Giữa Hai Thế Giới, Bỏ Bạn Gái Đào Mỏ Mang Hàng Hiện Đại Buôn Sang Cổ Đại Thành Phú Hộ - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v76"
+    "id": "mh-v77"
   },
   {
     "youtubeId": "oA7SPRdvD60",
@@ -1197,7 +1212,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: Xuyên Không Về Thời Nguyên Thủy, Mang Kiến Thức Hiện Đại Tìm Lương Thực Quạng Sắt Thu Phục Bộ Lạc - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v77"
+    "id": "mh-v78"
   },
   {
     "youtubeId": "LH5M1p33mJE",
@@ -1211,7 +1226,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: PhimXuyên Không Mang Theo Cả Siêu Thị Hiện Đại Về Cổ Đại, Vừa Mở Cửa Đã Khiến Triều Đình Kinh Ngạc - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v78"
+    "id": "mh-v79"
   },
   {
     "youtubeId": "zHsbwZk4N2Y",
@@ -1225,7 +1240,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: món ngon mỗi ngày phần 15, 1,6 nghìn lượt xem – phát video ngắn - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v79"
+    "id": "mh-v80"
   },
   {
     "youtubeId": "WpnYVK8qEKo",
@@ -1239,7 +1254,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: món ngon mỗi ngày phần 10 #amthuc #food #cooking #minhhieuvlog, 2,6 nghìn lượt xem – phát video ngắn - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v80"
+    "id": "mh-v81"
   },
   {
     "youtubeId": "zrqOfv6sPFA",
@@ -1253,7 +1268,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Shorts: Nguồn hình ảnh - Kênh Minh Hiếu Official VN.",
     "publishedDate": "YouTube Shorts",
     "isShort": true,
-    "id": "mh-v81"
+    "id": "mh-v82"
   }
 ];
 
