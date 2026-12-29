@@ -80,14 +80,14 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
   },
   {
     "youtubeId": "qv-lZ3FAFyQ",
-    "title": "Podcast đời sống: Dự án ngăn tri���u bảo vệ 6,5 triệu dân Thành phố Hồ Chí Minh",
+    "title": "Podcast đời sống: Dự án ngăn triều bảo vệ 6,5 triệu dân Thành phố Hồ Chí Minh",
     "channel": "Minh Hiếu Official VN",
     "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
     "category": "nghe-thuat-sang-tao",
     "duration": "3:17",
     "durationSeconds": 197,
     "thumbnail": "https://i.ytimg.com/vi/qv-lZ3FAFyQ/hqdefault.jpg",
-    "description": "Podcast đời sống: Dự án ngăn tri���u bảo vệ 6,5 triệu dân Thành phố Hồ Chí Minh - Kênh Minh Hiếu Official VN.",
+    "description": "Podcast đời sống: Dự án ngăn triều bảo vệ 6,5 triệu dân Thành phố Hồ Chí Minh - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "1 lượt xem",
@@ -140,17 +140,17 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
   },
   {
     "youtubeId": "aNZuDl0YUHM",
-    "title": "Podcast du lịch: Festival hoa Hưng Yên mở hội ở Phụng Công đến 28/12",
+    "title": "Podcast du lịch: Festival hoa Hưng Yên mở hội ở Phụng Công đ��n 28/12",
     "channel": "Minh Hiếu Official VN",
     "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
     "category": "nghe-thuat-sang-tao",
     "duration": "3:32",
     "durationSeconds": 212,
     "thumbnail": "https://i.ytimg.com/vi/aNZuDl0YUHM/hqdefault.jpg",
-    "description": "Podcast du lịch: Festival hoa Hưng Yên mở hội ở Phụng Công đến 28/12 - Kênh Minh Hiếu Official VN.",
+    "description": "Podcast du lịch: Festival hoa Hưng Yên mở hội ở Phụng Công đ��n 28/12 - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "3 lượt xem",
+    "views": "4 lượt xem",
     "id": "mh-v6"
   },
   {
@@ -210,7 +210,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Podcast tin tức đời sống: Phú Thọ khởi công 1.039 căn nhà ở xã hội - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "2 lượt xem",
+    "views": "1 lượt xem",
     "id": "mh-v10"
   },
   {
