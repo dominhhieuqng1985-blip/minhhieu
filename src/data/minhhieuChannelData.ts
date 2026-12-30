@@ -75,19 +75,19 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Podcast công nghệ: Ba doanh nghiệp AI Việt chiếm gần 98% vốn đầu tư AI năm 2026 - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "0 lượt xem",
+    "views": "1 lượt xem",
     "id": "mh-v1"
   },
   {
     "youtubeId": "GUnpZimJoM0",
-    "title": "Podcast sức khỏe: Đà Nẵng hơn 24.000 ca sốt xuất huyết, xử lý triệt để ổ dịch",
+    "title": "Podcast sức khỏe: Đà Nẵng h��n 24.000 ca sốt xuất huyết, xử lý triệt để ổ dịch",
     "channel": "Minh Hiếu Official VN",
     "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
     "category": "nghe-thuat-sang-tao",
     "duration": "4:00",
     "durationSeconds": 240,
     "thumbnail": "https://i.ytimg.com/vi/GUnpZimJoM0/hqdefault.jpg",
-    "description": "Podcast sức khỏe: Đà Nẵng hơn 24.000 ca sốt xuất huyết, xử lý triệt để ổ dịch - Kênh Minh Hiếu Official VN.",
+    "description": "Podcast sức khỏe: Đà Nẵng h��n 24.000 ca sốt xuất huyết, xử lý triệt để ổ dịch - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "0 lượt xem",
@@ -150,7 +150,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Podcast thể thao: Đề cử Vận động viên tiêu biểu toàn quốc 2026 - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "3 lượt xem",
+    "views": "4 lượt xem",
     "id": "mh-v6"
   },
   {
@@ -193,8 +193,9 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "durationSeconds": 245,
     "thumbnail": "https://i.ytimg.com/vi/qEqq0WvmFVQ/hqdefault.jpg",
     "description": "Podcast công nghệ: Việt Nam làm chủ khoảng 85% công nghệ lõi mạng 5G - Kênh Minh Hiếu Official VN.",
-    "publishedDate": "Mới cập nhật",
+    "publishedDate": "Video chính thức",
     "isShort": false,
+    "views": "4 lượt xem",
     "id": "mh-v9"
   },
   {
