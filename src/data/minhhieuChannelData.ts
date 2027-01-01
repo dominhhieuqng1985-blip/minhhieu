@@ -75,19 +75,19 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Podcast du lịch: Đà Nẵng cùng thế giới đón năm mới 2027 bên sông Hàn - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "0 lượt xem",
+    "views": "1 lượt xem",
     "id": "mh-v1"
   },
   {
     "youtubeId": "Vn6WFFWGik8",
-    "title": "Podcast kinh doanh: Hàng Việt vì người Việt, chất lượng tốt giá phải hợp túi tiền",
+    "title": "Podcast kinh doanh: Hàng Việt vì người Việt, chất lượng tốt giá phải h��p túi tiền",
     "channel": "Minh Hiếu Official VN",
     "channelAvatar": "https://yt3.googleusercontent.com/IAZc3hD-MjzJAtG3Eainm3ueaTvyalzFYEeBqHm-1rkIbUCmIz9--aemFtvSsV-eQIZS0AS0EQ=s3000-c-k-c0x00ffffff-no-rj",
     "category": "nghe-thuat-sang-tao",
     "duration": "3:39",
     "durationSeconds": 219,
     "thumbnail": "https://i.ytimg.com/vi/Vn6WFFWGik8/hqdefault.jpg",
-    "description": "Podcast kinh doanh: Hàng Việt vì người Việt, chất lượng tốt giá phải hợp túi tiền - Kênh Minh Hiếu Official VN.",
+    "description": "Podcast kinh doanh: Hàng Việt vì người Việt, chất lượng tốt giá phải h��p túi tiền - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
     "views": "0 lượt xem",
@@ -105,7 +105,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Podcast công nghệ: Ba doanh nghiệp AI Việt chiếm gần 98% vốn đầu tư AI năm 2026 - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "1 lượt xem",
+    "views": "2 lượt xem",
     "id": "mh-v3"
   },
   {
@@ -480,7 +480,7 @@ export const DEFAULT_VIDEOS: PodcastEpisode[] = [
     "description": "Podcast kể chuyện: Buổi sáng ở chợ quê và rổ rau của bà Năm - Kênh Minh Hiếu Official VN.",
     "publishedDate": "Video chính thức",
     "isShort": false,
-    "views": "0 lượt xem",
+    "views": "1 lượt xem",
     "id": "mh-v28"
   },
   {
